@@ -1,4 +1,7 @@
 import { Moon, Sun } from 'lucide-react'
+import RequireAuth from '../components/RequireAuth'
+import { secondary } from '../components/ui'
+import { supabase } from '../lib/supabase'
 import { useTheme } from '../hooks/useTheme'
 
 export default function Perfil() {
@@ -10,7 +13,15 @@ export default function Perfil() {
         {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
         {dark ? 'Activar modo claro' : 'Activar modo oscuro'}
       </button>
-      <p className="mt-4 text-muted">El registro y el inicio de sesión se añadirán al conectar Supabase.</p>
+      <div className="mt-6">
+        <RequireAuth>{s => (
+          <section className="space-y-3 rounded-2xl bg-card p-5">
+            <p className="font-semibold">{s.user.user_metadata.name}</p>
+            <p className="break-all text-muted">{s.user.email}</p>
+            <button onClick={() => supabase.auth.signOut()} className={secondary}>Cerrar sesión</button>
+          </section>
+        )}</RequireAuth>
+      </div>
     </>
   )
 }

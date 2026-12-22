@@ -6,6 +6,8 @@ import MisViajes from './pages/MisViajes'
 import Explorar from './pages/Explorar'
 import Gastos from './pages/Gastos'
 import Perfil from './pages/Perfil'
+import Viaje from './pages/Viaje'
+import Unirse from './pages/Unirse'
 
 export default function App() {
   useTheme()
@@ -14,6 +16,8 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Inicio />} />
         <Route path="viajes" element={<MisViajes />} />
+        <Route path="viajes/:id" element={<Viaje />} />
+        <Route path="unirse/:code" element={<Unirse />} />
         <Route path="explorar" element={<Explorar />} />
         <Route path="gastos" element={<Gastos />} />
         <Route path="perfil" element={<Perfil />} />
