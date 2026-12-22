@@ -1,0 +1,11 @@
+@import "tailwindcss";
+:root { --bg:#f2f6f6; --card:#fff; --ink:#132f38; --muted:#54707a; --line:#d5e2e3; --sea:#0f766e; --sun:#f5b638; color-scheme:light }
+:root.dark { --bg:#0d1c22; --card:#152a32; --ink:#e8f1f1; --muted:#93acb3; --line:#27424b; --sea:#4fc3b5; color-scheme:dark }
+@theme inline {
+  --color-bg:var(--bg); --color-card:var(--card); --color-ink:var(--ink); --color-muted:var(--muted);
+  --color-line:var(--line); --color-sea:var(--sea); --color-sun:var(--sun);
+  --font-display:"Bricolage Grotesque", system-ui, sans-serif;
+}
+body { background:var(--bg); color:var(--ink); font-family:system-ui,sans-serif }
+h1,h2 { font-family:var(--font-display) }
+:focus-visible { outline:3px solid var(--sea); outline-offset:2px }
