@@ -8,6 +8,7 @@ type Props = {
   value: string
   placeholder: string
   onChange: (code: string) => void
+  disabled?: boolean
 }
 
 function displayAirport(airport: Airport) {
@@ -15,7 +16,7 @@ function displayAirport(airport: Airport) {
   return `${airport.city} — ${airport.name} (${airport.code})`
 }
 
-export default function AirportPicker({ label, value, placeholder, onChange }: Props) {
+export default function AirportPicker({ label, value, placeholder, onChange, disabled = false }: Props) {
   const selected = airportByCode(value)
   const [query, setQuery] = useState(() => selected ? displayAirport(selected) : value)
   const [open, setOpen] = useState(false)
@@ -56,6 +57,7 @@ export default function AirportPicker({ label, value, placeholder, onChange }: P
           aria-controls={listId}
           aria-label={label}
           maxLength={80}
+          disabled={disabled}
           placeholder={placeholder}
           value={query}
           onFocus={() => setOpen(true)}
@@ -73,6 +75,7 @@ export default function AirportPicker({ label, value, placeholder, onChange }: P
                     type="button"
                     role="option"
                     aria-selected={value === airport.code}
+                    disabled={disabled}
                     onClick={() => choose(airport)}
                     className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-bg focus-visible:bg-bg"
                   >

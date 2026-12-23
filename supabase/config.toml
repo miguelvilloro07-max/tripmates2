@@ -1,0 +1,7 @@
+project_id = "tripmates2"
+
+[functions.search-flights]
+verify_jwt = true
+
+[functions.search-stays]
+verify_jwt = true

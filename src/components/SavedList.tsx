@@ -39,8 +39,8 @@ export default function SavedList({ items, error, reload, labels, max }: Props) 
         {items?.map(p => (
           <li key={p.id} className="break-words border-t border-line pt-4">
             <h3 className="font-bold">{p.title}</h3>
-            <p className="text-sm text-muted">{p.data.saved_search === 'true' ? 'Búsqueda guardada' : p.source === 'osm' ? 'Automático (OpenStreetMap)' : 'Introducido a mano'}</p>
-            {p.data.saved_search === 'true' && (
+            <p className="text-sm text-muted">{p.data.live_offer === 'true' ? `Oferta consultada con ${p.data.live_provider ?? 'un proveedor'}` : p.data.saved_search === 'true' ? 'Búsqueda guardada' : p.source === 'osm' ? 'Automático (OpenStreetMap)' : 'Introducido a mano'}</p>
+            {(p.data.saved_search === 'true' || p.data.live_offer === 'true') && (
               <p className="mt-1 text-sm text-muted">
                 {p.data.search_from && `${p.data.search_from} → `}
                 {p.data.search_to}
@@ -66,7 +66,7 @@ export default function SavedList({ items, error, reload, labels, max }: Props) 
               {p.data.saved_search === 'true' && reopenSearch(p).map(([name, url]) => (
                 <a key={name} href={url} target="_blank" rel="noreferrer" className="text-sea underline">{name}</a>
               ))}
-              {p.link && <a href={p.link} target="_blank" rel="noreferrer" className="text-sea underline">Abrir enlace</a>}
+              {p.link && <a href={p.link} target="_blank" rel="noreferrer" className="text-sea underline">{p.data.live_offer === 'true' ? 'Comparar fuera' : 'Abrir enlace'}</a>}
               {p.data.saved_search === 'true' && reopenSearch(p).length > 1 && (
                 <button onClick={() => openAll(reopenSearch(p).map(([, url]) => url))} className="text-sea underline">Abrir las 3</button>
               )}
