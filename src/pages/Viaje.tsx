@@ -66,6 +66,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
         <Link to="votaciones" relative="path" className={secondary}>Votaciones</Link>
         <Link to="itinerario" relative="path" className={secondary}>Itinerario</Link>
         <Link to={`/gastos?viaje=${trip.id}`} className={secondary}>Gastos</Link>
+        {[['resumen', 'Resumen y avisos'], ['mapa', 'Mapa'], ['organizar', 'Tareas y documentos']].map(([to, text]) => <Link key={to} to={to} relative="path" className={secondary}>{text}</Link>)}
       </div>
       <section className={card}>
         <h2 className="text-xl font-bold">Participantes</h2>

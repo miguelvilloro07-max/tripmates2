@@ -17,6 +17,14 @@ export type Place = { name: string; link: string; address: string; hours: string
 const cache = new Map<string, { area: string; places: Place[] }>()
 let last = 0
 
+export async function locate(q: string) {
+  await new Promise(r => setTimeout(r, Math.max(0, last + 1100 - Date.now())))
+  last = Date.now()
+  const res = await fetch(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ q, format: 'jsonv2', limit: '1' })}`, { signal: AbortSignal.timeout(15000) })
+  const [hit] = res.ok ? await res.json() : []
+  return hit as { lat: string; lon: string; display_name: string } | undefined
+}
+
 export async function searchPlaces(city: string, category: Category) {
   const key = `${city.toLowerCase()}|${category}`
   const hit = cache.get(key)
