@@ -5,7 +5,7 @@ import Budget from '../components/Budget'
 import { useTrips } from '../hooks/useData'
 import { useRows } from '../lib/useRows'
 import { balances, eur, settle } from '../lib/money'
-import { supabase, type Trip } from '../lib/supabase'
+import { privateUrl, supabase, type Trip } from '../lib/supabase'
 import { card, input, secondary } from '../components/ui'
 
 type Expense = {
@@ -50,8 +50,8 @@ function Ledger({ trip, userId }: { trip: Trip; userId: string }) {
   }
   async function open(path: string) {
     const tab = window.open('', '_blank')
-    const { data } = await supabase.storage.from('receipts').createSignedUrl(path, 300)
-    if (data && tab) tab.location.href = data.signedUrl
+    const url = await privateUrl('receipts', path)
+    if (url && tab) tab.location.href = url
     else { tab?.close(); alert('No se pudo abrir el justificante.') }
   }
 

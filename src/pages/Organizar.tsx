@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import TripPage from '../components/TripPage'
-import { supabase, type Trip } from '../lib/supabase'
+import { privateUrl, supabase, type Trip } from '../lib/supabase'
 import { useRows } from '../lib/useRows'
 import { button, card, input, secondary } from '../components/ui'
 
@@ -44,8 +44,8 @@ function View({ trip }: { trip: Trip }) {
   }
   async function open(path: string) {
     const tab = window.open('', '_blank')
-    const { data } = await bucket.createSignedUrl(path, 300)
-    if (data && tab) tab.location.href = data.signedUrl
+    const url = await privateUrl('documents', path)
+    if (url && tab) tab.location.href = url
     else { tab?.close(); setError('No se pudo abrir.') }
   }
   async function removeDoc(d: Doc) {

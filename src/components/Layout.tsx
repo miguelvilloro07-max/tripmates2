@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { navigation } from '../config/navigation'
+import { PwaBanners } from './Pwa'
 
 export default function Layout() {
   return (
@@ -14,6 +15,7 @@ export default function Layout() {
         ))}
       </nav>
       <main className="mx-auto max-w-3xl px-5 pb-28 pt-[calc(2rem+env(safe-area-inset-top))] md:pb-10">
+        <PwaBanners />
         <Outlet />
       </main>
     </div>

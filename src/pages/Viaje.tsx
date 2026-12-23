@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import RequireAuth from '../components/RequireAuth'
 import TripForm from '../components/TripForm'
 import { useTrips } from '../hooks/useData'
-import { supabase, type Trip } from '../lib/supabase'
+import { privateUrl, supabase, type Trip } from '../lib/supabase'
 import { button, card, secondary } from '../components/ui'
 
 type Member = { user_id: string; profiles: { name: string } | null }
@@ -25,8 +25,9 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
   useEffect(() => { loadMembers() }, [trip, loadMembers])
   useEffect(() => {
     setImage('')
-    if (trip.image_path) supabase.storage.from('trip-images').createSignedUrl(trip.image_path, 3600)
-      .then(({ data }) => setImage(data?.signedUrl ?? ''))
+    let url = '', gone = false
+    if (trip.image_path) privateUrl('trip-images', trip.image_path).then(u => { url = u; if (!gone) setImage(u) })
+    return () => { gone = true; if (url) URL.revokeObjectURL(url) }
   }, [trip.image_path])
 
   async function removeTrip() {
