@@ -1,60 +1,43 @@
 import { useState } from 'react'
-import { useSession, useTrips } from '../hooks/useData'
-import { card, input, secondary } from '../components/ui'
-import type { Trip } from '../lib/supabase'
+import { Link, useSearchParams } from 'react-router-dom'
+import RequireAuth from '../components/RequireAuth'
+import Bookings from '../components/Bookings'
+import Activities from '../components/Activities'
+import { useTrips } from '../hooks/useData'
+import { button, input, secondary } from '../components/ui'
 
-type Search = { origin: string; destination: string; start: string; end: string }
+const tabs = { flight: 'Vuelos', stay: 'Alojamientos', activity: 'Actividades' }
 
-function TripPicker({ onPick }: { onPick: (t: Trip) => void }) {
-  const { trips } = useTrips()
-  if (!trips?.length) return null
+function Planner() {
+  const { trips, error } = useTrips()
+  const [params, setParams] = useSearchParams()
+  const [tab, setTab] = useState<keyof typeof tabs>('flight')
+  const trip = trips?.find(t => t.id === params.get('viaje')) ?? trips?.[0]
+
+  if (!trips) return <p className="mt-6">{error || 'Cargando…'}</p>
+  if (!trip) return <p className="mt-6">Primero necesitas un viaje. <Link to="/viajes" className="text-sea underline">Crear o unirme</Link></p>
   return (
-    <label className="block">Usar los datos de un viaje
-      <select className={input} defaultValue="" onChange={e => {
-        const trip = trips.find(t => t.id === e.target.value)
-        if (trip) onPick(trip)
-      }}>
-        <option value="" disabled>Elige un viaje</option>
-        {trips.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-      </select>
-    </label>
+    <>
+      <label className="mt-6 block">Viaje
+        <select value={trip.id} onChange={e => setParams({ viaje: e.target.value }, { replace: true })} className={input}>
+          {trips.map(t => <option key={t.id} value={t.id}>{t.name} ({t.destination})</option>)}
+        </select>
+      </label>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {(Object.keys(tabs) as (keyof typeof tabs)[]).map(k => (
+          <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} className={tab === k ? button : secondary}>{tabs[k]}</button>
+        ))}
+      </div>
+      {tab === 'activity' ? <Activities key={trip.id} trip={trip} /> : <Bookings key={trip.id + tab} trip={trip} kind={tab} />}
+    </>
   )
 }
 
-function links({ origin, destination, start, end }: Search) {
-  const d = encodeURIComponent(destination.trim())
-  const dates = start && end
-  const flights = `Vuelos ${origin.trim() ? `de ${origin.trim()} ` : ''}a ${destination.trim()}${dates ? ` del ${start} al ${end}` : ''}`
-  return [
-    ['Buscar vuelos', `https://www.google.com/travel/flights?q=${encodeURIComponent(flights)}`],
-    ['Buscar hoteles', `https://www.booking.com/searchresults.html?ss=${d}${dates ? `&checkin=${start}&checkout=${end}` : ''}`],
-    ['Buscar apartamentos', `https://www.airbnb.es/s/${d}/homes${dates ? `?checkin=${start}&checkout=${end}` : ''}`],
-    ['Buscar actividades', `https://www.getyourguide.es/s/?q=${d}`],
-  ]
-}
-
 export default function Explorar() {
-  const session = useSession()
-  const [s, setS] = useState<Search>({ origin: '', destination: '', start: '', end: '' })
-  const set = (key: keyof Search) => (e: { target: { value: string } }) => setS({ ...s, [key]: e.target.value })
-  const badDates = Boolean(s.start && s.end && s.end < s.start)
-
   return (
     <>
       <h1 className="text-3xl font-bold">Explorar</h1>
-      <section className={card}>
-        {session && <TripPicker onPick={t => setS({ ...s, destination: t.destination, start: t.start_date, end: t.end_date })} />}
-        <label className="block">Salida desde<input value={s.origin} onChange={set('origin')} placeholder="Zaragoza, Madrid..." className={input} /></label>
-        <label className="block">Destino<input value={s.destination} onChange={set('destination')} className={input} /></label>
-        <label className="block">Ida<input type="date" value={s.start} onChange={set('start')} className={input} /></label>
-        <label className="block">Vuelta<input type="date" value={s.end} min={s.start} onChange={set('end')} className={input} /></label>
-        {badDates && <p role="alert">La vuelta no puede ser anterior a la ida.</p>}
-      </section>
-      {s.destination.trim() && !badDates
-        ? <div className="mt-6 flex flex-wrap gap-3">
-            {links(s).map(([label, href]) => <a key={label} href={href} target="_blank" rel="noreferrer" className={secondary}>{label}</a>)}
-          </div>
-        : <p className="mt-6 text-muted">Escribe un destino para ver las búsquedas.</p>}
+      <RequireAuth>{() => <Planner />}</RequireAuth>
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import RequireAuth from '../components/RequireAuth'
 import TripForm from '../components/TripForm'
 import { useTrips } from '../hooks/useData'
@@ -61,6 +61,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
             : <button onClick={() => removeMember(userId)} className={secondary}>Salir del viaje</button>}
         </div>
       </section>
+      <Link to={`/explorar?viaje=${trip.id}`} className={`${button} mt-6 inline-block`}>Vuelos, alojamientos y actividades</Link>
       <section className={card}>
         <h2 className="text-xl font-bold">Participantes</h2>
         <ul className="space-y-2">
