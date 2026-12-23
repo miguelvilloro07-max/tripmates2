@@ -62,6 +62,10 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
         </div>
       </section>
       <Link to={`/explorar?viaje=${trip.id}`} className={`${button} mt-6 inline-block`}>Vuelos, alojamientos y actividades</Link>
+      <div className="mt-3 flex gap-3">
+        <Link to="votaciones" relative="path" className={secondary}>Votaciones</Link>
+        <Link to="itinerario" relative="path" className={secondary}>Itinerario</Link>
+      </div>
       <section className={card}>
         <h2 className="text-xl font-bold">Participantes</h2>
         <ul className="space-y-2">

@@ -27,7 +27,7 @@ export default function Activities({ trip }: { trip: Trip }) {
   async function save(p: Place, category: Category) {
     const { error } = await supabase.from('proposals').insert({
       trip_id: trip.id, kind: 'activity', source: 'osm', title: p.name.slice(0, 200), link: p.link,
-      data: { categoria: category, direccion: p.address, horario: p.hours, consulta: today() },
+      data: { categoria: category, direccion: p.address, horario: p.hours, lat: p.lat, lon: p.lon, consulta: today() },
     })
     setError(error && error.code !== '23505' ? 'No se pudo guardar.' : '')
     saved.reload()

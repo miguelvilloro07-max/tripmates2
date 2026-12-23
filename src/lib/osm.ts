@@ -12,7 +12,7 @@ export const categories = {
   Discotecas: '["amenity"="nightclub"]',
 }
 export type Category = keyof typeof categories
-export type Place = { name: string; link: string; address: string; hours: string }
+export type Place = { name: string; link: string; address: string; hours: string; lat: string; lon: string }
 
 const cache = new Map<string, { area: string; places: Place[] }>()
 let last = 0
@@ -36,7 +36,8 @@ export async function searchPlaces(city: string, category: Category) {
       if (!res.ok) continue
       const json = await res.json()
       if (json.remark && !json.elements.length) continue
-      const places: Place[] = json.elements.map((e: { type: string; id: number; tags: Record<string, string> }) => ({
+      const places: Place[] = json.elements.map((e: { type: string; id: number; tags: Record<string, string>; lat?: number; lon?: number; center?: { lat: number; lon: number } }) => ({
+        lat: String(e.lat ?? e.center?.lat ?? ''), lon: String(e.lon ?? e.center?.lon ?? ''),
         name: e.tags.name,
         link: `https://www.openstreetmap.org/${e.type}/${e.id}`,
         address: [e.tags['addr:street'], e.tags['addr:housenumber']].filter(Boolean).join(' '),

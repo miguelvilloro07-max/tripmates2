@@ -8,6 +8,8 @@ import Gastos from './pages/Gastos'
 import Perfil from './pages/Perfil'
 import Viaje from './pages/Viaje'
 import Unirse from './pages/Unirse'
+import Votaciones from './pages/Votaciones'
+import Itinerario from './pages/Itinerario'
 
 export default function App() {
   useTheme()
@@ -17,6 +19,8 @@ export default function App() {
         <Route index element={<Inicio />} />
         <Route path="viajes" element={<MisViajes />} />
         <Route path="viajes/:id" element={<Viaje />} />
+        <Route path="viajes/:id/votaciones" element={<Votaciones />} />
+        <Route path="viajes/:id/itinerario" element={<Itinerario />} />
         <Route path="unirse/:code" element={<Unirse />} />
         <Route path="explorar" element={<Explorar />} />
         <Route path="gastos" element={<Gastos />} />

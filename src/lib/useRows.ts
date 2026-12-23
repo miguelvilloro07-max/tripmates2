@@ -1,0 +1,22 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from './supabase'
+
+// Consulta que se recarga en tiempo real
+export function useRows<T>(table: string, select: string, tripId: string, extra?: string) {
+  const [rows, setRows] = useState<T[]>()
+  const [error, setError] = useState('')
+  const reload = useCallback(async () => {
+    const { data, error } = await supabase.from(table).select(select).eq('trip_id', tripId)
+    setError(error ? 'No se pudo cargar. ¿Has ejecutado fase4.sql?' : '')
+    if (data) setRows(data as T[])
+  }, [table, select, tripId])
+  useEffect(() => {
+    reload()
+    let channel = supabase.channel(`${table}-${crypto.randomUUID()}`)
+    for (const t of [table, extra]) if (t) channel = channel.on('postgres_changes', { event: '*', schema: 'public', table: t }, reload)
+    channel.subscribe()
+    window.addEventListener('focus', reload)
+    return () => { supabase.removeChannel(channel); window.removeEventListener('focus', reload) }
+  }, [reload, table, extra])
+  return { rows, error, reload }
+}
