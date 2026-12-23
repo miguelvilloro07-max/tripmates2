@@ -1,8 +1,8 @@
-import { amadeusGet, handleAmadeusSearch, isValidDate, mapFlightOffers } from '../_shared/amadeus.ts'
+import { handleProviderSearch, isValidDate, mapFlightOffers, searchProviderGet } from '../_shared/search-provider.ts'
 
-Deno.serve(request => handleAmadeusSearch(request, async (token, baseUrl, body) => {
-  const origin = String(body.origin ?? '').toUpperCase()
-  const destination = String(body.destination ?? '').toUpperCase()
+Deno.serve(request => handleProviderSearch(request, async body => {
+  const origin = String(body.origin ?? '').trim().toUpperCase()
+  const destination = String(body.destination ?? '').trim().toUpperCase()
   const adults = Number(body.adults)
   const departureDate = body.departureDate
   const returnDate = body.returnDate
@@ -13,16 +13,18 @@ Deno.serve(request => handleAmadeusSearch(request, async (token, baseUrl, body) 
   if (maxPrice !== undefined && (!Number.isFinite(maxPrice) || maxPrice <= 0)) throw new Error('El precio máximo no es válido.')
 
   const params: Record<string, string> = {
-    originLocationCode: origin,
-    destinationLocationCode: destination,
-    departureDate,
-    returnDate,
+    engine: 'google_flights',
+    departure_id: origin,
+    arrival_id: destination,
+    outbound_date: departureDate,
+    return_date: returnDate,
     adults: String(adults),
-    currencyCode: 'EUR',
-    max: '30',
+    currency: 'EUR',
+    hl: 'es',
+    gl: 'es',
+    type: '1',
   }
-  if (body.nonStop === true) params.nonStop = 'true'
-  if (maxPrice) params.maxPrice = String(Math.round(maxPrice))
-  const result = await amadeusGet(token, baseUrl, '/v2/shopping/flight-offers', params)
-  return mapFlightOffers(result)
+  if (body.nonStop === true) params.stops = '0'
+  const result = await searchProviderGet(params)
+  return mapFlightOffers(result, adults, maxPrice)
 }))

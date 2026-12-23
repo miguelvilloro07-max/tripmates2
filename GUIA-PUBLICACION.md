@@ -40,19 +40,16 @@ Abre el viaje y pulsa **Copiar enlace**. Cada amigo lo abre, se registra y pulsa
 La invitación dura 7 días. Quien creó el viaje puede generar otra o anularla. Si abren el enlace antes de registrarse y no aparece el botón, que lo vuelvan a abrir.
 
 ## 9. Búsqueda directa de vuelos y alojamientos
-Las búsquedas dentro de TripMates usan Amadeus a través de Supabase Edge Functions; la clave privada nunca se coloca en el frontend ni en variables `VITE_*`.
+TripMates consulta Google Flights y Google Hotels mediante SerpApi desde Supabase Edge Functions. La API key privada se guarda en Supabase y nunca se incluye en el frontend ni en variables `VITE_*`. Amadeus retiró su portal Self-Service; no uses sus instrucciones antiguas para esta integración.
 
-1. Crea una aplicación en [Amadeus for Developers](https://developers.amadeus.com/) y obtén `Client ID` y `Client Secret`. Empieza con credenciales de prueba; sus resultados son de prueba y no equivalen a disponibilidad de producción.
-2. En Supabase, abre **Project Settings > Edge Functions > Secrets** y añade:
-   - `AMADEUS_CLIENT_ID`
-   - `AMADEUS_CLIENT_SECRET`
-   - `AMADEUS_BASE_URL` con `https://test.api.amadeus.com` para pruebas (o `https://api.amadeus.com` cuando tengas acceso de producción).
-3. En una terminal, instala/inicia sesión en Supabase CLI (`npx supabase login`), enlaza el proyecto con el Project Ref de **Project Settings > General** (`npx supabase link --project-ref TU_PROJECT_REF`) y despliega:
+1. Crea una cuenta en [SerpApi](https://serpapi.com/) y localiza tu **API Key** en el panel. Revisa allí las cuotas, la prueba disponible y los precios actuales antes de usarla: cada búsqueda puede consumir consultas de tu plan.
+2. En Supabase, abre **Project Settings > Edge Functions > Secrets** y añade `SERPAPI_API_KEY` con esa clave.
+3. En una terminal, inicia sesión en Supabase CLI (`npx supabase login`), enlaza el proyecto con el Project Ref de **Project Settings > General** (`npx supabase link --project-ref TU_PROJECT_REF`) y despliega:
    - `npx supabase functions deploy search-flights`
    - `npx supabase functions deploy search-stays`
-4. Vuelve a cargar TripMates e inicia sesión en un viaje. Los vuelos necesitan códigos IATA de origen y destino; los alojamientos buscan por ciudad. Desde los resultados puedes guardar una oferta en las propuestas del viaje.
+4. Recarga TripMates e inicia sesión en un viaje. Los vuelos necesitan códigos IATA de origen y destino; los alojamientos buscan por ciudad. Desde los resultados puedes guardar una oferta en las propuestas del viaje.
 
-La compra no se realiza en TripMates: los resultados son informativos, pueden cambiar y se comparan/reservan en el proveedor. No compartas el `Client Secret` por chat ni lo subas a GitHub.
+La compra no se realiza en TripMates: los resultados son informativos, pueden cambiar y se comparan/reservan fuera de la app. No compartas la API key por chat ni la subas a GitHub.
 
 ## Recuerda
 - Supabase Free pausa el proyecto tras una semana sin uso: se reactiva desde su panel.

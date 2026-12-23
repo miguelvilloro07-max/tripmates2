@@ -109,7 +109,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
           nonStop: s.direct,
         })
         setFlightResults(results)
-        setSuccess(`${results.length} ${results.length === 1 ? 'vuelo encontrado' : 'vuelos encontrados'} con Amadeus.`)
+        setSuccess(`${results.length} ${results.length === 1 ? 'vuelo encontrado' : 'vuelos encontrados'} con Google Flights.`)
       } else {
         const results = await searchStays({
           tripId: trip.id,
@@ -119,7 +119,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
           adults: Number(s.people),
         })
         setStayResults(results)
-        setSuccess(`${results.length} ${results.length === 1 ? 'alojamiento encontrado' : 'alojamientos encontrados'} con Amadeus.`)
+        setSuccess(`${results.length} ${results.length === 1 ? 'alojamiento encontrado' : 'alojamientos encontrados'} con Google Hotels.`)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo completar la búsqueda dentro de TripMates.')
@@ -144,7 +144,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
     }
   }
 
-  async function saveOffer(id: string, title: string, price: number, data: Record<string, string>) {
+  async function saveOffer(id: string, title: string, price: number, data: Record<string, string>, offerLink?: string | null) {
     setSavingOffer(id)
     setError('')
     try {
@@ -152,14 +152,14 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
         trip_id: trip.id,
         kind,
         title: title.slice(0, 200),
-        link: links[0]?.[1] ?? null,
+        link: offerLink ?? links[0]?.[1] ?? null,
         price,
         source: 'manual',
         data: {
           ...searchData(),
           ...data,
           live_offer: 'true',
-          live_provider: 'Amadeus',
+          live_provider: 'Google via SerpApi',
           live_retrieved_at: new Date().toISOString(),
         },
       })
@@ -189,7 +189,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
       flight_duration: offer.itineraries.map(itinerary => durationLabel(itinerary.duration)).join(' ida / vuelta '),
       flight_stops: offer.itineraries.map(itinerary => String(Math.max(0, itinerary.segments.length - 1))).join(' ida / vuelta '),
       flight_ticketing_date: offer.ticketingDate ?? '',
-    })
+    }, offer.link)
   }
 
   function saveStay(offer: HotelOffer) {
@@ -199,7 +199,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
       hotel_board: offer.board ?? '',
       hotel_cancellation: offer.cancellation ?? '',
       hotel_rating: offer.rating ?? '',
-    })
+    }, offer.link)
   }
 
   async function saveSearch() {
@@ -268,10 +268,10 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
           {flight && <label>Máximo por persona (€)<input type="number" min="1" step="1" disabled={searching} value={s.max} onChange={set('max')} className={input} /></label>}
         </div>
         {flight && <label className="flex gap-2"><input type="checkbox" disabled={searching} checked={s.direct} onChange={e => setS({ ...s, direct: e.target.checked })} />Solo vuelos directos</label>}
-        <p className="text-sm text-muted">TripMates consulta ofertas de Amadeus. En alojamientos se indica el número de adultos (hasta 9); los resultados son informativos, confirma precio y disponibilidad antes de reservar.</p>
+        <p className="text-sm text-muted">TripMates consulta resultados de Google Flights y Google Hotels a través de SerpApi. En alojamientos se indica el número de adultos (hasta 9). Los precios y la disponibilidad pueden cambiar; confirma los detalles con el proveedor antes de reservar.</p>
         {error && <p role="alert">{error}</p>}
         {success && <p role="status" className="text-sea">{success}</p>}
-        <button disabled={searching} className={button}>{searching ? 'Buscando en Amadeus…' : 'Buscar dentro de TripMates'}</button>
+        <button disabled={searching} className={button}>{searching ? 'Buscando…' : 'Buscar dentro de TripMates'}</button>
         {links.length > 0 && (
           <>
             <p className="text-sm font-semibold">¿Quieres comparar en otros sitios?</p>
@@ -290,7 +290,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
       </form>
 
       {flight && hasSearched && !searching && !error && flightResults.length === 0 && (
-        <p className="mt-6 rounded-2xl border border-line bg-card p-4 text-muted">Amadeus no encontró vuelos para esos datos. Prueba otras fechas o compara en los sitios externos.</p>
+        <p className="mt-6 rounded-2xl border border-line bg-card p-4 text-muted">Google Flights no encontró vuelos para esos datos. Prueba otras fechas o compara en los sitios externos.</p>
       )}
       {flightResults.length > 0 && (
         <section className="mt-6 space-y-3">
@@ -308,7 +308,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
                   ))}
                 </div>
               ))}
-              {offer.ticketingDate && <p className="mt-2 text-sm text-muted">Emitir antes del {new Date(`${offer.ticketingDate}T12:00:00`).toLocaleDateString('es')}</p>}
+              {offer.link && <a href={offer.link} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sea underline">Ver resultado externo</a>}
               <button type="button" disabled={savingOffer === `flight-${offer.id}`} onClick={() => saveFlight(offer)} className={`${secondary} mt-3`}>
                 {savingOffer === `flight-${offer.id}` ? 'Guardando…' : 'Guardar esta oferta'}
               </button>
@@ -317,7 +317,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
         </section>
       )}
       {!flight && hasSearched && !searching && !error && stayResults.length === 0 && (
-        <p className="mt-6 rounded-2xl border border-line bg-card p-4 text-muted">Amadeus no encontró alojamientos disponibles para esos datos. Prueba otras fechas o compara en los sitios externos.</p>
+        <p className="mt-6 rounded-2xl border border-line bg-card p-4 text-muted">Google Hotels no encontró alojamientos disponibles para esos datos. Prueba otras fechas o compara en los sitios externos.</p>
       )}
       {stayResults.length > 0 && (
         <section className="mt-6 space-y-3">
@@ -333,6 +333,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
               {offer.room && <p className="mt-2">{offer.room}</p>}
               {offer.board && <p className="mt-1 text-sm text-muted">Régimen: {offer.board}</p>}
               {offer.cancellation && <p className="mt-1 text-sm text-muted">{offer.cancellation}</p>}
+              {offer.link && <a href={offer.link} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sea underline">Ver resultado externo</a>}
               <button type="button" disabled={savingOffer === `stay-${offer.id}`} onClick={() => saveStay(offer)} className={`${secondary} mt-3`}>
                 {savingOffer === `stay-${offer.id}` ? 'Guardando…' : 'Guardar esta oferta'}
               </button>

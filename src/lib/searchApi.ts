@@ -15,6 +15,7 @@ export type FlightOffer = {
   currency: string
   seats: number | null
   ticketingDate: string | null
+  link: string | null
   itineraries: { duration: string; segments: FlightSegment[] }[]
 }
 
@@ -29,6 +30,7 @@ export type HotelOffer = {
   room: string | null
   board: string | null
   cancellation: string | null
+  link: string | null
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -45,6 +47,7 @@ function isFlightSegment(value: unknown): value is FlightSegment {
 function isFlightOffer(value: unknown): value is FlightOffer {
   return isRecord(value) && typeof value.id === 'string'
     && typeof value.price === 'number' && typeof value.currency === 'string'
+    && (value.link === null || typeof value.link === 'string')
     && Array.isArray(value.itineraries)
     && value.itineraries.length > 0
     && value.itineraries.every(itinerary => isRecord(itinerary)
@@ -58,6 +61,7 @@ function isHotelOffer(value: unknown): value is HotelOffer {
   return isRecord(value) && typeof value.id === 'string'
     && typeof value.hotelId === 'string' && typeof value.name === 'string'
     && typeof value.price === 'number' && typeof value.currency === 'string'
+    && (value.link === null || typeof value.link === 'string')
 }
 
 async function responseError(error: Error) {
