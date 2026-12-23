@@ -7,7 +7,7 @@ export function useRows<T>(table: string, select: string, tripId: string, extra?
   const [error, setError] = useState('')
   const reload = useCallback(async () => {
     const { data, error } = await supabase.from(table).select(select).eq('trip_id', tripId)
-    setError(error ? 'No se pudo cargar. ¿Has ejecutado fase4.sql?' : '')
+    setError(error ? 'No se pudo cargar. ¿Has ejecutado las migraciones SQL?' : '')
     if (data) setRows(data as T[])
   }, [table, select, tripId])
   useEffect(() => {
