@@ -30,9 +30,22 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
     return () => { gone = true; if (url) URL.revokeObjectURL(url) }
   }, [trip.image_path])
 
+  async function invite(revoke_it: boolean) {
+    if (!confirm(revoke_it ? '¿Anular la invitación actual?' : '¿Crear un código nuevo? El anterior dejará de valer.')) return
+    const { error } = await supabase.rpc('renew_invite', { t: trip.id, revoke_it })
+    if (error) alert('No se pudo cambiar. ¿Has ejecutado fase8.sql?')
+    setCopied(false)
+  }
+
   async function removeTrip() {
     if (!confirm('¿Eliminar este viaje para todos?')) return
-    if (trip.image_path) await supabase.storage.from('trip-images').remove([trip.image_path])
+    // Primero los archivos: sin el viaje ya no habría permiso para borrarlos
+    for (const name of ['trip-images', 'documents', 'receipts']) {
+      const bucket = supabase.storage.from(name)
+      const { data, error } = await bucket.list(trip.id, { limit: 1000 })
+      if (error || (data.length && (await bucket.remove(data.map(f => `${trip.id}/${f.name}`))).error))
+        return alert('No se pudieron borrar los archivos. El viaje no se ha eliminado.')
+    }
     const { error } = await supabase.from('trips').delete().eq('id', trip.id)
     if (error) alert('No se pudo eliminar.')
     else navigate('/viajes')
@@ -84,6 +97,11 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
         <button className={button} onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}>
           {copied ? 'Enlace copiado' : 'Copiar enlace'}
         </button>
+        {trip.invite_expires && <p>{Date.parse(trip.invite_expires) > Date.now() ? `Válida hasta el ${new Date(trip.invite_expires).toLocaleString('es')}` : 'Invitación caducada o anulada.'}</p>}
+        {owner && <div className="flex flex-wrap gap-3">
+          <button onClick={() => invite(false)} className={secondary}>Nuevo código (7 días)</button>
+          <button onClick={() => invite(true)} className={secondary}>Anular invitación</button>
+        </div>}
       </section>
     </>
   )

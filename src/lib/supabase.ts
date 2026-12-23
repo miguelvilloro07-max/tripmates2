@@ -9,7 +9,7 @@ export const supabase = createClient(url || 'http://localhost', key || 'sin-clav
 export type Trip = {
   id: string; owner_id: string; name: string; destination: string
   start_date: string; end_date: string; budget: number | null
-  description: string | null; image_path: string | null; invite_code: string
+  description: string | null; image_path: string | null; invite_code: string; invite_expires?: string
 }
 
 // Al cerrar sesión se borra todo lo del usuario guardado en el navegador (solo queda el tema)

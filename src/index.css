@@ -9,3 +9,6 @@
 body { background:var(--bg); color:var(--ink); font-family:system-ui,sans-serif }
 h1,h2 { font-family:var(--font-display) }
 :focus-visible { outline:3px solid var(--sea); outline-offset:2px }
+/* Móvil: los textos o nombres muy largos no ensanchan la página */
+body { overflow-wrap:anywhere }
+input, select, textarea, fieldset { min-width:0; max-width:100% }
