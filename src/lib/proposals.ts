@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 
 export type Kind = 'flight' | 'stay' | 'activity'
 export type Proposal = {
-  id: string; title: string; link: string | null; price: number | null
+  id: string; kind: Kind; title: string; link: string | null; price: number | null
   source: 'manual' | 'osm'; data: Record<string, string>
 }
 export const today = () => new Date().toLocaleDateString('sv')

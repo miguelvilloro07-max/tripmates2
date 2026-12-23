@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { supabase, type Trip } from '../lib/supabase'
 import { today, useProposals } from '../lib/proposals'
-import { flightLinks, stayLinks, type Search } from '../lib/links'
+import { flightLinks, stayLinks, type Search, type SearchLink } from '../lib/links'
 import SavedList from './SavedList'
 import { button, card, input, secondary } from './ui'
 
 type Field = [key: string, label: string, type?: string]
+const isAirportCode = (value: string) => /^[a-z]{3}$/i.test(value.trim())
 const fields: Record<'flight' | 'stay', Field[]> = {
   flight: [['title', 'Aerolínea'], ['salida', 'Aeropuerto de salida'], ['llegada', 'Aeropuerto de llegada'],
     ['ida', 'Horario de ida'], ['vuelta', 'Horario de vuelta'], ['escalas', 'Escalas'], ['duracion', 'Duración'],
@@ -17,17 +18,78 @@ const fields: Record<'flight' | 'stay', Field[]> = {
 
 export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 'stay' }) {
   const flight = kind === 'flight'
-  const [s, setS] = useState<Search>({ from: '', to: trip.destination, start: trip.start_date, end: trip.end_date, people: '2', max: '', direct: false })
+  const [s, setS] = useState<Search>({
+    from: '',
+    to: flight && !isAirportCode(trip.destination) ? '' : trip.destination,
+    start: trip.start_date,
+    end: trip.end_date,
+    people: '2',
+    max: '',
+    direct: false,
+  })
   const set = (k: keyof Search) => (e: { target: { value: string } }) => setS({ ...s, [k]: e.target.value })
-  const [links, setLinks] = useState<string[][]>([])
+  const [links, setLinks] = useState<SearchLink[]>([])
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [savingSearch, setSavingSearch] = useState(false)
   const saved = useProposals(trip.id, kind)
   const labels = Object.fromEntries(fields[kind].filter(([k]) => !['title', 'link', 'personas'].includes(k)))
 
   function search(e: FormEvent) {
     e.preventDefault()
-    setLinks(flight ? flightLinks(s) : stayLinks(s))
+    if (flight && (!isAirportCode(s.from) || !isAirportCode(s.to))) {
+      setError('Para rellenar las tres webs de vuelos, introduce los códigos IATA de 3 letras del origen y destino, por ejemplo MAD y BCN.')
+      return
+    }
+    if (!s.start || !s.end || s.end < s.start) {
+      setError(flight ? 'La vuelta debe ser el mismo día o después de la ida.' : 'La salida debe ser el mismo día o después de la entrada.')
+      return
+    }
+    setError('')
+    const nextLinks = flight ? flightLinks(s) : stayLinks(s)
+    setLinks(nextLinks)
+    openAll(nextLinks)
   }
+
+  function openAll(searchLinks: SearchLink[]) {
+    for (const [, url] of searchLinks) window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
+  async function saveSearch() {
+    setSavingSearch(true)
+    setError('')
+    setSuccess('')
+    const data: Record<string, string> = {
+      saved_search: 'true',
+      search_to: s.to.trim(),
+      search_start: s.start,
+      search_end: s.end,
+      search_people: s.people,
+    }
+    if (flight) {
+      data.search_from = s.from.trim()
+      data.search_max = s.max
+      data.search_direct = String(s.direct)
+    }
+    const title = flight
+      ? `Búsqueda de vuelos: ${s.from.trim()} → ${s.to.trim()}`
+      : `Búsqueda de alojamiento: ${s.to.trim()}`
+    const { error } = await supabase.from('proposals').insert({
+      trip_id: trip.id,
+      kind,
+      title: title.slice(0, 200),
+      link: links[0]?.[1] ?? null,
+      source: 'manual',
+      data,
+    })
+    setSavingSearch(false)
+    if (error) setError('No se pudo guardar la búsqueda. Revisa la conexión e inténtalo de nuevo.')
+    else {
+      setSuccess('Búsqueda guardada en las propuestas del viaje.')
+      saved.reload()
+    }
+  }
+
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
@@ -39,26 +101,37 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
 
   return (
     <>
-      <form onSubmit={search} onChange={() => setLinks([])} className={card}>
+      <form onSubmit={search} onChange={() => { setLinks([]); setError(''); setSuccess('') }} className={card}>
         <h2 className="text-xl font-bold">{flight ? 'Buscar vuelos' : 'Buscar alojamiento'}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          {flight && <label>Origen (ciudad o código, p. ej. MAD)<input required value={s.from} onChange={set('from')} className={input} /></label>}
-          <label>{flight ? 'Destino (ciudad o código)' : 'Ciudad'}<input required value={s.to} onChange={set('to')} className={input} /></label>
+          {flight && <label>Origen (código IATA, p. ej. MAD)<input required maxLength={3} pattern="[A-Za-z]{3}" autoCapitalize="characters" placeholder="MAD" value={s.from} onChange={set('from')} className={input} /></label>}
+          <label>{flight ? 'Destino (código IATA, p. ej. BCN)' : 'Ciudad'}<input required maxLength={flight ? 3 : 80} pattern={flight ? '[A-Za-z]{3}' : undefined} autoCapitalize={flight ? 'characters' : undefined} placeholder={flight ? 'BCN' : trip.destination} value={s.to} onChange={set('to')} className={input} /></label>
           <label>{flight ? 'Ida' : 'Entrada'}<input type="date" required value={s.start} onChange={set('start')} className={input} /></label>
           <label>{flight ? 'Vuelta' : 'Salida'}<input type="date" required min={s.start} value={s.end} onChange={set('end')} className={input} /></label>
           <label>{flight ? 'Pasajeros' : 'Huéspedes'}<input type="number" required min="1" max={flight ? 9 : 16} value={s.people} onChange={set('people')} className={input} /></label>
           {flight && <label>Máximo por persona (€)<input type="number" min="1" step="1" value={s.max} onChange={set('max')} className={input} /></label>}
         </div>
         {flight && <label className="flex gap-2"><input type="checkbox" checked={s.direct} onChange={e => setS({ ...s, direct: e.target.checked })} />Solo vuelos directos</label>}
-        <button className={button}>Preparar búsqueda</button>
+        <p className="text-sm text-muted">TripMates prepara búsquedas en tres webs; sus resultados y precios los proporciona cada proveedor.</p>
+        {error && <p role="alert">{error}</p>}
+        {success && <p role="status" className="text-sea">{success}</p>}
+        <button className={button}>Buscar en 3 sitios</button>
         {links.length > 0 && (
           <>
             <div className="flex flex-wrap gap-3">
               {links.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noreferrer" className={secondary}>{name}</a>)}
             </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={() => openAll(links)} className={button}>Abrir las 3 búsquedas</button>
+              <button type="button" disabled={savingSearch} onClick={saveSearch} className={secondary}>
+                {savingSearch ? 'Guardando…' : 'Guardar búsqueda en el viaje'}
+              </button>
+            </div>
             <p className="text-sm text-muted">{flight
-              ? 'Comprueba los filtros en cada web. Skyscanner y Kayak solo se rellenan con códigos de 3 letras. Google Flights no recibe pasajeros ni precio máximo.'
-              : 'Comprueba fechas y huéspedes en cada web.'}</p>
+              ? 'Google Flights recibe la búsqueda en texto; Skyscanner y Kayak necesitan códigos de aeropuerto de 3 letras. Revisa filtros y precios en cada web.'
+              : 'Se incluyen ciudad, fechas y huéspedes. Revisa disponibilidad y precios en cada web.'}</p>
+            <p className="text-sm text-muted">Si el navegador bloquea varias pestañas, usa los enlaces individuales.</p>
+            <p className="text-sm text-muted">Guardar búsqueda conserva los criterios, no los precios de los proveedores. Para guardar una opción concreta, usa «Añadir una propuesta a mano».</p>
           </>
         )}
       </form>
