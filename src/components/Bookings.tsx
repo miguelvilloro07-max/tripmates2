@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { supabase, type Trip } from '../lib/supabase'
 import { today, useProposals } from '../lib/proposals'
 import { flightLinks, stayLinks, type Search, type SearchLink } from '../lib/links'
+import AirportPicker from './AirportPicker'
 import SavedList from './SavedList'
 import { button, card, input, secondary } from './ui'
 
@@ -28,6 +29,12 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
     direct: false,
   })
   const set = (k: keyof Search) => (e: { target: { value: string } }) => setS({ ...s, [k]: e.target.value })
+  function setAirport(k: 'from' | 'to', value: string) {
+    setS({ ...s, [k]: value })
+    setLinks([])
+    setError('')
+    setSuccess('')
+  }
   const [links, setLinks] = useState<SearchLink[]>([])
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -104,8 +111,10 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
       <form onSubmit={search} onChange={() => { setLinks([]); setError(''); setSuccess('') }} className={card}>
         <h2 className="text-xl font-bold">{flight ? 'Buscar vuelos' : 'Buscar alojamiento'}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          {flight && <label>Origen (código IATA, p. ej. MAD)<input required maxLength={3} pattern="[A-Za-z]{3}" autoCapitalize="characters" placeholder="MAD" value={s.from} onChange={set('from')} className={input} /></label>}
-          <label>{flight ? 'Destino (código IATA, p. ej. BCN)' : 'Ciudad'}<input required maxLength={flight ? 3 : 80} pattern={flight ? '[A-Za-z]{3}' : undefined} autoCapitalize={flight ? 'characters' : undefined} placeholder={flight ? 'BCN' : trip.destination} value={s.to} onChange={set('to')} className={input} /></label>
+          {flight && <AirportPicker label="Origen" value={s.from} placeholder="Busca ciudad, aeropuerto o código" onChange={value => setAirport('from', value)} />}
+          {flight
+            ? <AirportPicker label="Destino" value={s.to} placeholder="Busca ciudad, aeropuerto o código" onChange={value => setAirport('to', value)} />
+            : <label>Ciudad<input required maxLength={80} value={s.to} onChange={set('to')} className={input} /></label>}
           <label>{flight ? 'Ida' : 'Entrada'}<input type="date" required value={s.start} onChange={set('start')} className={input} /></label>
           <label>{flight ? 'Vuelta' : 'Salida'}<input type="date" required min={s.start} value={s.end} onChange={set('end')} className={input} /></label>
           <label>{flight ? 'Pasajeros' : 'Huéspedes'}<input type="number" required min="1" max={flight ? 9 : 16} value={s.people} onChange={set('people')} className={input} /></label>
