@@ -6,17 +6,13 @@ import { button, card, input, secondary } from '../components/ui'
 
 type Entry = { id: string; kind: string; title: string; body: string | null; url: string | null; assignee: string | null; due: string | null; done: boolean; priority: string }
 type Doc = { id: string; category: string; name: string; path: string }
-type Member = { user_id: string; profiles: { name: string } | null }
-const sections = { task: 'Tareas', note: 'Notas compartidas', link: 'Enlaces útiles' }
-const rank: Record<string, number> = { alta: 0, media: 1, baja: 2 }
+const sections = { note: 'Notas compartidas', link: 'Enlaces útiles' }
 
 function View({ trip }: { trip: Trip }) {
   const entries = useRows<Entry>('entries', '*', trip.id)
   const docs = useRows<Doc>('documents', '*', trip.id)
-  const members = useRows<Member>('trip_members', 'user_id, profiles(name)', trip.id)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const name = (id: string | null) => members.rows?.find(m => m.user_id === id)?.profiles?.name ?? 'Sin responsable'
   const bucket = supabase.storage.from('documents')
 
   async function run(query: PromiseLike<{ error: unknown }>) {
@@ -60,14 +56,10 @@ function View({ trip }: { trip: Trip }) {
       {(Object.keys(sections) as (keyof typeof sections)[]).map(kind => (
         <section key={kind} className={card}>
           <h2 className="text-xl font-bold">{sections[kind]}</h2>
-          {entries.rows?.filter(x => x.kind === kind)
-            .sort((a, b) => Number(a.done) - Number(b.done) || rank[a.priority] - rank[b.priority] || (a.due ?? '9').localeCompare(b.due ?? '9'))
-            .map(x => (
+          {entries.rows?.filter(x => x.kind === kind).map(x => (
               <div key={x.id} className="flex items-start gap-3 break-words border-t border-line pt-3">
-                {kind === 'task' && <input type="checkbox" aria-label="Hecha" checked={x.done} onChange={() => run(supabase.from('entries').update({ done: !x.done }).eq('id', x.id))} />}
                 <div className="min-w-0 flex-1">
                   {x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="text-sea underline">{x.title}</a> : <p className={x.done ? 'line-through' : 'font-semibold'}>{x.title}</p>}
-                  {kind === 'task' && <p className="text-sm text-muted">{name(x.assignee)}, prioridad {x.priority}{x.due && `, límite ${new Date(x.due).toLocaleDateString('es')}`}</p>}
                   {x.body && <p className="whitespace-pre-wrap">{x.body}</p>}
                 </div>
                 <button onClick={() => confirm('¿Borrar?') && run(supabase.from('entries').delete().eq('id', x.id))} className="text-muted underline">Borrar</button>
@@ -77,11 +69,6 @@ function View({ trip }: { trip: Trip }) {
             <input name="title" required maxLength={200} aria-label="Título" placeholder="Título" className={input} />
             {kind === 'note' && <textarea name="body" maxLength={4000} aria-label="Nota" placeholder="Nota" className={input} />}
             {kind === 'link' && <input name="url" type="url" pattern="https?://.+" required aria-label="Enlace" placeholder="https://" className={input} />}
-            {kind === 'task' && <>
-              <select name="assignee" aria-label="Responsable" className={input}><option value="">Sin responsable</option>{members.rows?.map(m => <option key={m.user_id} value={m.user_id}>{name(m.user_id)}</option>)}</select>
-              <label className="block">Fecha límite<input name="due" type="date" className={input} /></label>
-              <select name="priority" aria-label="Prioridad" defaultValue="media" className={input}>{Object.keys(rank).map(p => <option key={p}>{p}</option>)}</select>
-            </>}
             <button className={secondary}>Añadir</button>
           </form>
         </section>
@@ -104,5 +91,5 @@ function View({ trip }: { trip: Trip }) {
   )
 }
 export default function Organizar() {
-  return <TripPage title="Tareas y documentos">{t => <View key={t.id} trip={t} />}</TripPage>
+  return <TripPage title="Notas y documentos">{t => <View key={t.id} trip={t} />}</TripPage>
 }

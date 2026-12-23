@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { CalendarDays, ClipboardCheck, Compass, Copy, Map, ReceiptText, Trash2, UserPlus, Users, Vote, type LucideIcon } from 'lucide-react'
 import RequireAuth from '../components/RequireAuth'
 import TripForm from '../components/TripForm'
 import { useTrips } from '../hooks/useData'
@@ -61,47 +62,77 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
   if (editing) return <TripForm trip={trip} onDone={() => { setEditing(false); reload() }} onCancel={() => setEditing(false)} />
   return (
     <>
-      {image && <img src={image} alt={trip.destination} className="mb-5 h-52 w-full rounded-3xl object-cover" />}
-      <h1 className="text-3xl font-bold">{trip.name}</h1>
-      <section className={card}>
-        <p>{trip.destination}</p>
-        <p>Del {new Date(trip.start_date).toLocaleDateString('es')} al {new Date(trip.end_date).toLocaleDateString('es')}</p>
-        {trip.budget !== null && <p>Presupuesto: {trip.budget.toLocaleString('es', { style: 'currency', currency: 'EUR' })}</p>}
-        {trip.description && <p className="whitespace-pre-wrap">{trip.description}</p>}
-        <div className="flex gap-3">
-          <button onClick={() => setEditing(true)} className={secondary}>Editar</button>
-          {owner
-            ? <button onClick={removeTrip} className={secondary}>Eliminar viaje</button>
-            : <button onClick={() => removeMember(userId)} className={secondary}>Salir del viaje</button>}
+      <section className="relative overflow-hidden rounded-[2rem] bg-[#0f5f59] text-white">
+        {image && <img src={image} alt="" className="absolute inset-0 size-full object-cover opacity-25" />}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0f5f59] via-[#0f5f59]/90 to-transparent" />
+        <div className="relative p-6 sm:p-8">
+          <p className="flex items-center gap-2 text-sm font-semibold text-sun"><Map size={16} aria-hidden />{trip.destination}</p>
+          <h1 className="mt-2 text-3xl font-bold">{trip.name}</h1>
+          <p className="mt-3 flex items-center gap-2 text-white/85">
+            <CalendarDays size={17} aria-hidden />
+            {new Date(trip.start_date).toLocaleDateString('es', { day: 'numeric', month: 'long' })}
+            {' - '}
+            {new Date(trip.end_date).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}
+          </p>
+          {trip.budget !== null && <p className="mt-2 text-sm text-white/75">Presupuesto: {trip.budget.toLocaleString('es', { style: 'currency', currency: 'EUR' })}</p>}
         </div>
       </section>
-      <Link to={`/explorar?viaje=${trip.id}`} className={`${button} mt-6 inline-block`}>Vuelos, alojamientos y actividades</Link>
-      <div className="mt-3 flex flex-wrap gap-3">
-        <Link to="votaciones" relative="path" className={secondary}>Votaciones</Link>
-        <Link to="itinerario" relative="path" className={secondary}>Itinerario</Link>
-        <Link to={`/gastos?viaje=${trip.id}`} className={secondary}>Gastos</Link>
-        {[['resumen', 'Resumen y avisos'], ['mapa', 'Mapa'], ['organizar', 'Tareas y documentos']].map(([to, text]) => <Link key={to} to={to} relative="path" className={secondary}>{text}</Link>)}
-      </div>
+
+      {trip.description && <p className="mt-5 whitespace-pre-wrap rounded-2xl border border-line bg-card p-5 text-muted">{trip.description}</p>}
+
+      <section className="mt-6">
+        <h2 className="text-xl font-bold">Organizar viaje</h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {([
+            ['itinerario', 'Itinerario', CalendarDays],
+            ['votaciones', 'Votaciones', Vote],
+            [`/gastos?viaje=${trip.id}`, 'Gastos', ReceiptText],
+            [`/explorar?viaje=${trip.id}`, 'Explorar', Compass],
+            ['mapa', 'Mapa', Map],
+            ['tareas', 'Tareas', ClipboardCheck],
+            ['organizar', 'Notas y documentos', ClipboardCheck],
+          ] as [string, string, LucideIcon][]).map(([to, text, Icon]) => (
+            <Link key={text} to={String(to)} relative={String(to).startsWith('/') ? undefined : 'path'} className="flex min-h-24 flex-col justify-between rounded-2xl border border-line bg-card p-4 transition-transform hover:-translate-y-0.5">
+              <Icon className="text-sea" size={22} aria-hidden />
+              <span className="mt-4 font-semibold">{text}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <section className={card}>
-        <h2 className="text-xl font-bold">Participantes</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-xl font-bold"><Users size={20} aria-hidden />Participantes <span className="text-muted">({members.length})</span></h2>
+          {owner && <UserPlus className="text-sea" size={20} aria-hidden />}
+        </div>
         <ul className="space-y-2">
           {members.map(m => (
-            <li key={m.user_id} className="flex justify-between">
-              {m.profiles?.name}{m.user_id === trip.owner_id && ' (creador)'}
-              {owner && m.user_id !== userId && <button onClick={() => removeMember(m.user_id)} className="text-muted underline">Expulsar</button>}
+            <li key={m.user_id} className="flex items-center justify-between rounded-xl bg-bg px-3 py-2">
+              <span>{m.profiles?.name}{m.user_id === trip.owner_id && <span className="ml-2 text-xs text-sea">Creador</span>}</span>
+              {owner && m.user_id !== userId && <button onClick={() => removeMember(m.user_id)} className="text-sm text-muted underline">Expulsar</button>}
             </li>
           ))}
         </ul>
-        <p>Código de invitación: <strong className="select-all">{trip.invite_code}</strong></p>
-        <p className="select-all break-all text-muted">{link}</p>
-        <button className={button} onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}>
-          {copied ? 'Enlace copiado' : 'Copiar enlace'}
-        </button>
+        <div className="rounded-2xl border border-dashed border-line p-4">
+          <p className="text-sm text-muted">Código de invitación</p>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <strong className="select-all text-xl tracking-widest">{trip.invite_code}</strong>
+            <button className={`${secondary} shrink-0`} onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}>
+              <Copy size={16} className="inline mr-2" aria-hidden />{copied ? 'Copiado' : 'Copiar'}
+            </button>
+          </div>
+        </div>
         {trip.invite_expires && <p>{Date.parse(trip.invite_expires) > Date.now() ? `Válida hasta el ${new Date(trip.invite_expires).toLocaleString('es')}` : 'Invitación caducada o anulada.'}</p>}
         {owner && <div className="flex flex-wrap gap-3">
           <button onClick={() => invite(false)} className={secondary}>Nuevo código (7 días)</button>
           <button onClick={() => invite(true)} className={secondary}>Anular invitación</button>
         </div>}
+      </section>
+      <section className="mt-6 flex flex-wrap gap-3">
+        <button onClick={() => setEditing(true)} className={secondary}>Editar viaje</button>
+        {owner
+          ? <button onClick={removeTrip} className="flex items-center gap-2 rounded-full border border-red-300 px-4 py-2 text-red-700"><Trash2 size={16} aria-hidden />Eliminar viaje</button>
+          : <button onClick={() => removeMember(userId)} className="rounded-full border border-red-300 px-4 py-2 text-red-700">Salir del viaje</button>}
       </section>
     </>
   )

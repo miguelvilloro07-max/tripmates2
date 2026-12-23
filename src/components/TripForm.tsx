@@ -11,6 +11,8 @@ export default function TripForm({ trip, onDone, onCancel }: { trip?: Trip; onDo
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     const text = (k: string) => String(form.get(k) ?? '').trim()
+    if (text('end_date') < text('start_date')) return setError('La fecha de regreso debe ser igual o posterior a la salida.')
+    if (text('budget') && Number(text('budget')) < 0) return setError('El presupuesto no puede ser negativo.')
     const values = {
       name: text('name'), destination: text('destination'), start_date: text('start_date'), end_date: text('end_date'),
       budget: text('budget') ? Number(text('budget')) : null, description: text('description') || null,
