@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { supabase, type Trip } from '../lib/supabase'
 import { today, useProposals } from '../lib/proposals'
 import { flightLinks, stayLinks, type Search, type SearchLink } from '../lib/links'
@@ -52,6 +52,8 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [savingSearch, setSavingSearch] = useState(false)
+  const savedSearches = useRef(new Set<string>())
+  const searchesSaving = useRef(new Set<string>())
   const [savingOffer, setSavingOffer] = useState('')
   const [searching, setSearching] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
@@ -203,6 +205,24 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
   }
 
   async function saveSearch() {
+    const searchKey = JSON.stringify([
+      trip.id,
+      kind,
+      s.from.trim().toUpperCase(),
+      s.to.trim(),
+      s.start,
+      s.end,
+      s.people,
+      flight ? s.max : '',
+      flight ? s.direct : false,
+    ])
+    if (savedSearches.current.has(searchKey)) {
+      setSuccess('Esta búsqueda ya está guardada en las propuestas del viaje.')
+      return
+    }
+    if (searchesSaving.current.has(searchKey)) return
+
+    searchesSaving.current.add(searchKey)
     setSavingSearch(true)
     setError('')
     setSuccess('')
@@ -221,19 +241,27 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
     const title = flight
       ? `Búsqueda de vuelos: ${s.from.trim()} → ${s.to.trim()}`
       : `Búsqueda de alojamiento: ${s.to.trim()}`
-    const { error } = await supabase.from('proposals').insert({
-      trip_id: trip.id,
-      kind,
-      title: title.slice(0, 200),
-      link: links[0]?.[1] ?? null,
-      source: 'manual',
-      data,
-    })
-    setSavingSearch(false)
-    if (error) setError('No se pudo guardar la búsqueda. Revisa la conexión e inténtalo de nuevo.')
-    else {
-      setSuccess('Búsqueda guardada en las propuestas del viaje.')
-      saved.reload()
+    try {
+      const { error } = await supabase.from('proposals').insert({
+        trip_id: trip.id,
+        kind,
+        title: title.slice(0, 200),
+        link: links[0]?.[1] ?? null,
+        source: 'manual',
+        data,
+      })
+      if (error) {
+        setError('No se pudo guardar la búsqueda. Revisa la conexión e inténtalo de nuevo.')
+      } else {
+        savedSearches.current.add(searchKey)
+        setSuccess('Búsqueda guardada en las propuestas del viaje.')
+        saved.reload()
+      }
+    } catch {
+      setError('No se pudo guardar la búsqueda. Revisa la conexión e inténtalo de nuevo.')
+    } finally {
+      searchesSaving.current.delete(searchKey)
+      setSavingSearch(searchesSaving.current.size > 0)
     }
   }
 
@@ -276,15 +304,15 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
           <>
             <p className="text-sm font-semibold">¿Quieres comparar en otros sitios?</p>
             <div className="flex flex-wrap gap-3">
-              {links.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noreferrer" className={secondary}>{name}</a>)}
+              {links.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noreferrer" onClick={() => void saveSearch()} className={secondary}>{name}</a>)}
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" onClick={() => openAll(links)} className={secondary}>Abrir en los sitios externos</button>
+              <button type="button" onClick={() => { void saveSearch(); openAll(links) }} className={secondary}>Abrir en los sitios externos</button>
               <button type="button" disabled={savingSearch || searching} onClick={saveSearch} className={secondary}>
                 {savingSearch ? 'Guardando…' : 'Guardar búsqueda en el viaje'}
               </button>
             </div>
-            <p className="text-sm text-muted">Los precios pueden cambiar. Las búsquedas externas abren páginas de comparación con los mismos criterios cuando el proveedor admite esos parámetros.</p>
+            <p className="text-sm text-muted">Al abrir un enlace externo, TripMates guarda automáticamente los criterios de búsqueda en el viaje. También puedes guardarlos aquí sin salir; los resultados externos conservan los mismos criterios cuando el proveedor admite esos parámetros.</p>
           </>
         )}
       </form>
@@ -308,7 +336,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
                   ))}
                 </div>
               ))}
-              {offer.link && <a href={offer.link} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sea underline">Ver resultado externo</a>}
+              {offer.link && <a href={offer.link} target="_blank" rel="noreferrer" onClick={() => void saveSearch()} className="mt-2 inline-block text-sea underline">Ver resultado externo</a>}
               <button type="button" disabled={savingOffer === `flight-${offer.id}`} onClick={() => saveFlight(offer)} className={`${secondary} mt-3`}>
                 {savingOffer === `flight-${offer.id}` ? 'Guardando…' : 'Guardar esta oferta'}
               </button>
@@ -333,7 +361,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
               {offer.room && <p className="mt-2">{offer.room}</p>}
               {offer.board && <p className="mt-1 text-sm text-muted">Régimen: {offer.board}</p>}
               {offer.cancellation && <p className="mt-1 text-sm text-muted">{offer.cancellation}</p>}
-              {offer.link && <a href={offer.link} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sea underline">Ver resultado externo</a>}
+              {offer.link && <a href={offer.link} target="_blank" rel="noreferrer" onClick={() => void saveSearch()} className="mt-2 inline-block text-sea underline">Ver resultado externo</a>}
               <button type="button" disabled={savingOffer === `stay-${offer.id}`} onClick={() => saveStay(offer)} className={`${secondary} mt-3`}>
                 {savingOffer === `stay-${offer.id}` ? 'Guardando…' : 'Guardar esta oferta'}
               </button>
