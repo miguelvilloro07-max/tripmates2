@@ -5,3 +5,6 @@ verify_jwt = true
 
 [functions.search-stays]
 verify_jwt = true
+
+[functions.search-activities]
+verify_jwt = true

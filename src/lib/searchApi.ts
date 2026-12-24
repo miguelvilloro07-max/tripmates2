@@ -33,6 +33,17 @@ export type HotelOffer = {
   link: string | null
 }
 
+export type ActivityOffer = {
+  name: string
+  link: string
+  address: string
+  hours: string
+  lat: string
+  lon: string
+  rating: string
+  reviews: string
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -62,6 +73,14 @@ function isHotelOffer(value: unknown): value is HotelOffer {
     && typeof value.hotelId === 'string' && typeof value.name === 'string'
     && typeof value.price === 'number' && typeof value.currency === 'string'
     && (value.link === null || typeof value.link === 'string')
+}
+
+function isActivityOffer(value: unknown): value is ActivityOffer {
+  return isRecord(value) && typeof value.name === 'string'
+    && typeof value.link === 'string' && typeof value.address === 'string'
+    && typeof value.hours === 'string' && typeof value.lat === 'string'
+    && typeof value.lon === 'string' && typeof value.rating === 'string'
+    && typeof value.reviews === 'string'
 }
 
 async function responseError(error: Error) {
@@ -108,4 +127,8 @@ export function searchStays(input: {
   adults: number
 }) {
   return invoke('search-stays', input, isHotelOffer)
+}
+
+export function searchActivities(input: { tripId: string; city: string; category: string }) {
+  return invoke('search-activities', input, isActivityOffer)
 }

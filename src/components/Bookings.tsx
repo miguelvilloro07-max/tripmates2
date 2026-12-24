@@ -40,6 +40,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
     people: '2',
     max: '',
     direct: false,
+    rooms: '1',
   })
   const set = (k: keyof Search) => (e: { target: { value: string } }) => setS({ ...s, [k]: e.target.value })
   function setAirport(k: 'from' | 'to', value: string) {
@@ -59,6 +60,8 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
   const [hasSearched, setHasSearched] = useState(false)
   const [flightResults, setFlightResults] = useState<FlightOffer[]>([])
   const [stayResults, setStayResults] = useState<HotelOffer[]>([])
+  const [sortOrder, setSortOrder] = useState<'price-asc' | 'price-desc'>('price-asc')
+  const [minimumRating, setMinimumRating] = useState('0')
   const saved = useProposals(trip.id, kind)
   const labels: Record<string, string> = {
     ...Object.fromEntries(fields[kind].filter(([k]) => !['title', 'link', 'personas'].includes(k))),
@@ -75,6 +78,11 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
     hotel_cancellation: 'Cancelación',
     hotel_rating: 'Categoría',
   }
+  const sortedFlights = [...flightResults].sort((a, b) =>
+    (sortOrder === 'price-asc' ? 1 : -1) * (a.price - b.price))
+  const filteredStays = stayResults
+    .filter(offer => Number(offer.rating ?? 0) >= Number(minimumRating))
+    .sort((a, b) => (sortOrder === 'price-asc' ? 1 : -1) * (a.price - b.price))
 
   function search(e: FormEvent) {
     void runSearch(e)
@@ -215,6 +223,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
       s.people,
       flight ? s.max : '',
       flight ? s.direct : false,
+      flight ? '' : s.rooms ?? '1',
     ])
     if (savedSearches.current.has(searchKey)) {
       setSuccess('Esta búsqueda ya está guardada en las propuestas del viaje.')
@@ -232,6 +241,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
       search_start: s.start,
       search_end: s.end,
       search_people: s.people,
+      search_rooms: flight ? '' : s.rooms ?? '1',
     }
     if (flight) {
       data.search_from = s.from.trim()
@@ -292,11 +302,12 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
             : <label>Ciudad<input required maxLength={80} disabled={searching} value={s.to} onChange={set('to')} className={input} /></label>}
           <label>{flight ? 'Ida' : 'Entrada'}<input type="date" required disabled={searching} value={s.start} onChange={set('start')} className={input} /></label>
           <label>{flight ? 'Vuelta' : 'Salida'}<input type="date" required disabled={searching} min={s.start} value={s.end} onChange={set('end')} className={input} /></label>
-          <label>{flight ? 'Pasajeros' : 'Adultos'}<input type="number" required min="1" max="9" disabled={searching} value={s.people} onChange={set('people')} className={input} /></label>
+          <label>{flight ? 'Pasajeros' : 'Adultos'}<input type="number" required min="1" max={flight ? 9 : 20} disabled={searching} value={s.people} onChange={set('people')} className={input} /></label>
+          {!flight && <label>Habitaciones para comparar fuera<input type="number" required min="1" max="10" disabled={searching} value={s.rooms ?? '1'} onChange={set('rooms')} className={input} /></label>}
           {flight && <label>Máximo por persona (€)<input type="number" min="1" step="1" disabled={searching} value={s.max} onChange={set('max')} className={input} /></label>}
         </div>
         {flight && <label className="flex gap-2"><input type="checkbox" disabled={searching} checked={s.direct} onChange={e => setS({ ...s, direct: e.target.checked })} />Solo vuelos directos</label>}
-        <p className="text-sm text-muted">TripMates consulta resultados de Google Flights y Google Hotels a través de SerpApi. En alojamientos se indica el número de adultos (hasta 9). Los precios y la disponibilidad pueden cambiar; confirma los detalles con el proveedor antes de reservar.</p>
+        <p className="text-sm text-muted">TripMates consulta resultados de Google Flights y Google Hotels a través de SerpApi. Para grupos grandes puedes indicar hasta 20 adultos; las habitaciones se aplican a Booking y Expedia al comparar fuera. Confirma la distribución y el precio final en el proveedor.</p>
         {error && <p role="alert">{error}</p>}
         {success && <p role="status" className="text-sea">{success}</p>}
         <button disabled={searching} className={button}>{searching ? 'Buscando…' : 'Buscar dentro de TripMates'}</button>
@@ -322,8 +333,16 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
       )}
       {flightResults.length > 0 && (
         <section className="mt-6 space-y-3">
-          <h2 className="text-xl font-bold">Vuelos encontrados</h2>
-          {flightResults.map(offer => (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold">Vuelos encontrados</h2>
+            <label>Ordenar por
+              <select value={sortOrder} onChange={e => setSortOrder(e.target.value as 'price-asc' | 'price-desc')} className={input}>
+                <option value="price-asc">Precio más bajo</option>
+                <option value="price-desc">Precio más alto</option>
+              </select>
+            </label>
+          </div>
+          {sortedFlights.map(offer => (
             <article key={offer.id} className="rounded-2xl border border-line bg-card p-4">
               <p className="text-xl font-bold">{money(offer.price, offer.currency)} <span className="text-sm font-normal text-muted">por pasajero</span></p>
               {offer.itineraries.map((itinerary, index) => (
@@ -349,8 +368,27 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
       )}
       {stayResults.length > 0 && (
         <section className="mt-6 space-y-3">
-          <h2 className="text-xl font-bold">Alojamientos encontrados</h2>
-          {stayResults.map(offer => (
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-xl font-bold">Alojamientos encontrados</h2>
+            <div className="flex flex-wrap gap-3">
+              <label>Valoración mínima
+                <select value={minimumRating} onChange={e => setMinimumRating(e.target.value)} className={input}>
+                  <option value="0">Cualquiera</option>
+                  <option value="3">3 o más</option>
+                  <option value="4">4 o más</option>
+                  <option value="4.5">4,5 o más</option>
+                </select>
+              </label>
+              <label>Ordenar por
+                <select value={sortOrder} onChange={e => setSortOrder(e.target.value as 'price-asc' | 'price-desc')} className={input}>
+                  <option value="price-asc">Precio más bajo</option>
+                  <option value="price-desc">Precio más alto</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          {filteredStays.length === 0 && <p className="text-muted">No hay alojamientos con esa valoración. Prueba «Cualquiera».</p>}
+          {filteredStays.map(offer => (
             <article key={offer.id} className="rounded-2xl border border-line bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <h3 className="text-lg font-bold">{offer.name}</h3>

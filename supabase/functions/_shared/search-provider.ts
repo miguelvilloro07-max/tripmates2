@@ -33,6 +33,17 @@ export type HotelOffer = {
   link: string | null
 }
 
+export type ActivityOffer = {
+  name: string
+  link: string
+  address: string
+  hours: string
+  lat: string
+  lon: string
+  rating: string
+  reviews: string
+}
+
 type SearchHandler = (body: JsonRecord) => Promise<unknown[]>
 
 export function isRecord(value: unknown): value is JsonRecord {
@@ -232,4 +243,30 @@ export function mapHotelOffers(payload: unknown): HotelOffer[] {
       link: validUrl(hotel.link),
     }]
   }).sort((a, b) => a.price - b.price)
+}
+
+export function mapActivityOffers(payload: unknown): ActivityOffer[] {
+  return list(record(payload).local_results).flatMap(value => {
+    const place = record(value)
+    const name = text(place.title)
+    if (!name) return []
+    const coordinates = record(place.gps_coordinates)
+    const address = text(place.address)
+    const query = [name, address].filter(Boolean).join(', ')
+    const link = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+    const hoursValue = place.hours
+    const hours = typeof hoursValue === 'string' ? hoursValue
+      : Array.isArray(hoursValue) ? hoursValue.map(text).filter(Boolean).join(' · ')
+      : text(place.open_state)
+    return [{
+      name,
+      link,
+      address,
+      hours,
+      lat: text(coordinates.latitude),
+      lon: text(coordinates.longitude),
+      rating: text(place.rating),
+      reviews: text(place.reviews),
+    }]
+  })
 }

@@ -15,6 +15,7 @@ export default function SavedList({ items, error, reload, labels, max }: Props) 
       people: p.data.search_people ?? '1',
       max: p.data.search_max ?? '',
       direct: p.data.search_direct === 'true',
+      rooms: p.data.search_rooms ?? '1',
     }
     if (!s.to || !s.start || !s.end) return []
     return p.kind === 'flight' ? flightLinks(s) : p.kind === 'stay' ? stayLinks(s) : []
@@ -50,6 +51,7 @@ export default function SavedList({ items, error, reload, labels, max }: Props) 
                 {new Date(`${p.data.search_end}T12:00:00`).toLocaleDateString('es')}
                 {' · '}
                 {p.data.search_people} {p.kind === 'flight' ? 'pasajeros' : 'huéspedes'}
+                {p.kind === 'stay' && p.data.search_rooms && ` · ${p.data.search_rooms} hab.`}
                 {p.data.search_direct === 'true' && ' · Directos'}
                 {p.data.search_max && ` · Máx. ${euro(Number(p.data.search_max))} por persona`}
               </p>

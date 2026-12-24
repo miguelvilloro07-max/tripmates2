@@ -47,7 +47,7 @@ TripMates consulta Google Flights y Google Hotels mediante SerpApi desde Supabas
 3. En una terminal, inicia sesión en Supabase CLI (`npx supabase login`), enlaza el proyecto con el Project Ref de **Project Settings > General** (`npx supabase link --project-ref TU_PROJECT_REF`) y despliega:
    - `npx supabase functions deploy search-flights`
    - `npx supabase functions deploy search-stays`
-4. Recarga TripMates e inicia sesión en un viaje. Los vuelos necesitan códigos IATA de origen y destino; los alojamientos buscan por ciudad. Desde los resultados puedes guardar una oferta en las propuestas del viaje.
+4. Despliega también `npx supabase functions deploy search-activities` para habilitar la búsqueda de actividades en Google Maps dentro de TripMates. Recarga la app e inicia sesión en un viaje. Vuelos requieren códigos IATA; alojamientos buscan por ciudad. Desde los resultados puedes guardar ofertas. En **Explorar > Actividades** puedes elegir Google Maps dentro de la app o OpenStreetMap como alternativa.
 
 La compra no se realiza en TripMates: los resultados son informativos, pueden cambiar y se comparan/reservan fuera de la app. No compartas la API key por chat ni la subas a GitHub.
 

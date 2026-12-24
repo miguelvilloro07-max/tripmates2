@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isValidDate, mapFlightOffers, mapHotelOffers } from '../supabase/functions/_shared/search-provider.ts'
+import { isValidDate, mapActivityOffers, mapFlightOffers, mapHotelOffers } from '../supabase/functions/_shared/search-provider.ts'
 
 test('validates calendar dates instead of accepting normalized invalid dates', () => {
   assert.equal(isValidDate('2028-02-29'), true)
@@ -67,4 +67,22 @@ test('maps hotel results only when a total stay price is available', () => {
   assert.equal(offers[0].price, 180)
   assert.equal(offers[0].rating, '4.3')
   assert.equal(offers[0].link, 'https://example.com/hotel')
+})
+
+test('maps Google Maps activity results to safe Google Maps links', () => {
+  const offers = mapActivityOffers({
+    local_results: [{
+      title: 'Museo de prueba',
+      address: 'Calle Mayor 1',
+      gps_coordinates: { latitude: 41.65, longitude: -0.88 },
+      rating: 4.7,
+      reviews: 125,
+      open_state: 'Abierto',
+    }],
+  })
+
+  assert.equal(offers.length, 1)
+  assert.equal(offers[0].rating, '4.7')
+  assert.equal(offers[0].reviews, '125')
+  assert.match(offers[0].link, /^https:\/\/www\.google\.com\/maps\/search/)
 })

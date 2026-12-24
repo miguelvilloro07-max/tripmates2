@@ -14,4 +14,5 @@ test('enlaces de vuelos y alojamiento', () => {
   assert.equal(stays.length, 3)
   assert.match(stays[0][1], /ss=San\+Sebasti%C3%A1n.*group_adults=2/)
   assert.match(stays[2][1], /destination=San\+Sebasti%C3%A1n.*adults=2/)
+  assert.match(stayLinks({ ...s, rooms: '3' })[0][1], /no_rooms=3/)
 })
