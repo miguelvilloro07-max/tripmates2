@@ -59,7 +59,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
         </form>
       </details>
 
-      <SavedList {...saved} labels={labels} />
+      <SavedList {...saved} tripId={trip.id} labels={labels} />
     </>
   )
 }

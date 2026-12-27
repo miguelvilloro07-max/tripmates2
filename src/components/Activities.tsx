@@ -96,7 +96,7 @@ export default function Activities({ trip }: { trip: Trip }) {
         <p className="text-sm text-muted">Google Maps usa tu clave de SerpApi y puede consumir consultas; OpenStreetMap es una alternativa gratuita, pero sus servicios comunitarios pueden saturarse. Comprueba horarios y datos con el establecimiento.</p>
         <p className="text-sm text-muted">Datos © <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">colaboradores de OpenStreetMap</a>.</p>
       </form>
-      <SavedList {...saved} labels={{ fuente: 'Fuente', categoria: 'Categoría', direccion: 'Dirección', valoracion: 'Valoración', resenas: 'Reseñas', horario: 'Horario', consulta: 'Consultado' }} />
+      <SavedList {...saved} tripId={trip.id} labels={{ fuente: 'Fuente', categoria: 'Categoría', direccion: 'Dirección', valoracion: 'Valoración', resenas: 'Reseñas', horario: 'Horario', consulta: 'Consultado' }} />
     </>
   )
 }

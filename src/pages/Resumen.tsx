@@ -70,6 +70,46 @@ function View({ trip }: { trip: Trip }) {
     else navigate(`/viajes/${data}`)
   }
 
+
+  // Presupuesto en vivo: los favoritos (★) son lo elegido por el grupo.
+  const people = Math.max(members.rows?.length ?? 1, 1)
+  const chosen = all.filter(p => p.favorite && p.price !== null)
+  const perPerson = (p: Row) => {
+    const personas = Number(p.data.personas)
+    if (personas > 0) return p.price! / personas
+    return p.kind === 'activity' ? p.price! : p.price! / people
+  }
+  const chosenPerPerson = chosen.reduce((a, p) => a + perPerson(p), 0)
+  const kindLabel: Record<string, string> = { flight: 'Vuelos', stay: 'Alojamiento', activity: 'Actividades' }
+  const byKind = ['flight', 'stay', 'activity'].map(kind => ({
+    kind, total: chosen.filter(p => p.kind === kind).reduce((a, p) => a + perPerson(p), 0),
+  })).filter(k => k.total > 0)
+
+  function exportIcs() {
+    const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n')
+    const events = (items.rows ?? []).filter(i => i.day).map((i, n) => [
+      'BEGIN:VEVENT', `UID:tripmates-${trip.id}-${n}@tripmates`,
+      `DTSTART:${i.day!.replaceAll('-', '')}T${(i.start_time ?? '10:00').slice(0, 5).replace(':', '')}00`,
+      `SUMMARY:${esc(i.title)}`, i.notes ? `DESCRIPTION:${esc(i.notes)}` : '', 'END:VEVENT',
+    ].filter(Boolean).join('\r\n'))
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TripMates//ES', ...events, 'END:VCALENDAR'].join('\r\n')
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
+    a.download = 'itinerario.ics'; a.click(); URL.revokeObjectURL(a.href)
+  }
+
+  async function favoritesToItinerary() {
+    const planned = new Set((items.rows ?? []).map(i => i.proposal_id))
+    const missing = chosen.filter(p => !planned.has(p.id))
+    if (!missing.length) { setError('Los favoritos ya están en el itinerario.'); return }
+    const { error } = await supabase.from('itinerary_items').insert(missing.map(p => ({
+      trip_id: trip.id, title: p.title, price: p.price, proposal_id: p.id,
+      notes: p.link ?? null,
+    })))
+    setError(error ? 'No se pudo pasar al itinerario.' : '')
+    items.reload()
+  }
+
   const loadError = proposals.error || entries.error || expenses.error
   return (
     <>
@@ -78,6 +118,24 @@ function View({ trip }: { trip: Trip }) {
         <p className="text-3xl font-bold">{days > 0 ? `Faltan ${days} ${days === 1 ? 'día' : 'días'}` : today() <= trip.end_date ? '¡Ya estáis de viaje!' : 'Viaje terminado'}</p>
         <p>{members.rows?.length ?? 0} participantes. {items.rows?.filter(i => i.day).length ?? 0} planes en el itinerario. {all.length} propuestas guardadas.</p>
         <p>Gastado: {eur(spent)}{left !== null && `. Quedan ${euro(left)}`}. Tareas hechas: {tasks.filter(t => t.done).length} de {tasks.length}.</p>
+      </section>
+
+      <section className={card}>
+        <h2 className="text-xl font-bold">Presupuesto en vivo</h2>
+        {chosen.length === 0
+          ? <p className="text-muted">Marca con ★ las opciones elegidas (vuelo, alojamiento, actividades) y aquí veréis cuánto va por persona.</p>
+          : <>
+              <p className="text-3xl font-bold">{euro(chosenPerPerson)} <span className="text-base font-semibold text-muted">por persona</span></p>
+              {byKind.map(k => <p key={k.kind}>{kindLabel[k.kind]}: {euro(k.total)} por persona</p>)}
+              {trip.budget !== null && <p>{chosenPerPerson <= trip.budget
+                ? `Dentro del presupuesto de ${euro(trip.budget)} por persona: os quedan ${euro(trip.budget - chosenPerPerson)}.`
+                : `Os pasáis del presupuesto de ${euro(trip.budget)} por persona por ${euro(chosenPerPerson - trip.budget)}.`}</p>}
+              <p className="text-sm text-muted">Calculado con {people} participantes. En actividades el precio se cuenta por persona; en vuelos y alojamiento se reparte el total guardado.</p>
+              <div className="flex flex-wrap gap-3">
+                <button onClick={favoritesToItinerary} className={secondary}>Pasar favoritos al itinerario</button>
+                <button disabled={!items.rows?.some(i => i.day)} onClick={exportIcs} className={secondary}>Exportar itinerario a calendario (.ics)</button>
+              </div>
+            </>}
       </section>
       <section className={card}>
         <h2 className="text-xl font-bold">Avisos</h2>
