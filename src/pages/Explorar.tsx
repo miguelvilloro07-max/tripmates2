@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import RequireAuth from '../components/RequireAuth'
 import Bookings from '../components/Bookings'
 import Activities from '../components/Activities'
+import AskMuse from '../components/AskMuse'
 import { useTrips } from '../hooks/useData'
 import { button, input, secondary } from '../components/ui'
 
@@ -28,6 +29,7 @@ function Planner() {
           <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} className={tab === k ? button : secondary}>{tabs[k]}</button>
         ))}
       </div>
+      <AskMuse key={'muse-' + trip.id} trip={trip} />
       {tab === 'activity' ? <Activities key={trip.id} trip={trip} /> : <Bookings key={trip.id + tab} trip={trip} kind={tab} />}
     </>
   )

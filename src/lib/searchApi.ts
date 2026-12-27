@@ -36,6 +36,7 @@ export type HotelOffer = {
   type?: string | null
   amenities?: string[]
   image?: string | null
+  guestsSearched?: number
   link: string | null
 }
 

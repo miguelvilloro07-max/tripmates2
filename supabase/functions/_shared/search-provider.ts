@@ -36,6 +36,7 @@ export type HotelOffer = {
   type: string | null
   amenities: string[]
   image: string | null
+  guestsSearched: number
   link: string | null
 }
 
@@ -220,7 +221,7 @@ export function mapFlightOffers(payload: unknown, adults: number, maxPrice?: num
   })
 }
 
-export function mapHotelOffers(payload: unknown): HotelOffer[] {
+export function mapHotelOffers(payload: unknown, guestsSearched = 2): HotelOffer[] {
   return list(record(payload).properties).flatMap((value, index) => {
     const hotel = record(value)
     const priceInfo = record(hotel.total_rate)
@@ -259,6 +260,7 @@ export function mapHotelOffers(payload: unknown): HotelOffer[] {
       type: text(hotel.type) || null,
       amenities,
       image: validUrl(firstImage.thumbnail) ?? validUrl(firstImage.original_image),
+      guestsSearched,
       link: validUrl(hotel.link),
     }]
   }).sort((a, b) => a.price - b.price)

@@ -128,6 +128,7 @@ export default function Stays({ trip, onSaved }: { trip: Trip; onSaved: () => vo
       {results.length > 0 && query && (
         <section className={card}>
           <h3 className="text-lg font-bold">{query.city}: {results.length} opciones para {query.adults} huéspedes, {nights(query)} noches</h3>
+          {query.adults > 6 && <p className="text-sm text-muted">Google Hotels busca como máximo 6 huéspedes, así que los precios son de una búsqueda para 6. Para {query.adults} pueden subir o hacer falta dos unidades: confírmalo al abrir cada opción o en los enlaces de Booking/Airbnb de abajo, que sí van con {query.adults}.</p>}
           {results.slice(0, 15).map(offer => (
             <div key={offer.id} className="border-t border-line pt-3">
               {offer.image && <img src={offer.image} alt="" loading="lazy" className="mb-2 h-36 w-full rounded-2xl object-cover" />}

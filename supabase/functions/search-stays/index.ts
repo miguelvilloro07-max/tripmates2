@@ -21,7 +21,8 @@ Deno.serve(request => handleProviderSearch(request, async body => {
     q: city,
     check_in_date: checkInDate,
     check_out_date: checkOutDate,
-    adults: String(adults),
+    // Google Hotels no acepta más de 6 huéspedes por búsqueda.
+    adults: String(Math.min(adults, 6)),
     currency: 'EUR',
     hl: 'es',
     gl: 'es',
@@ -31,6 +32,6 @@ Deno.serve(request => handleProviderSearch(request, async body => {
       ? { vacation_rentals: 'true', ...(bedrooms > 0 ? { bedrooms: String(bedrooms) } : {}) }
       : freeCancellation ? { free_cancellation: 'true' } : {}),
   })
-  const offers = mapHotelOffers(result)
+  const offers = mapHotelOffers(result, Math.min(adults, 6))
   return body.onlyFreeCancellation === true ? offers.filter(offer => offer.freeCancellation) : offers
 }))
