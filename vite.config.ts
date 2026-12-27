@@ -15,7 +15,7 @@ export default defineConfig({
       display: 'standalone', theme_color: '#0f766e', background_color: '#f2f6f6', icons,
     },
     // Solo archivos de la propia app. Sin runtimeCaching: nada de Supabase ni documentos.
-    workbox: { globPatterns: ['**/*.{js,css,html,png}'], cleanupOutdatedCaches: true },
+    workbox: { globPatterns: ['**/*.{js,css,html,png}'], cleanupOutdatedCaches: true, importScripts: ['push-sw.js'] },
   })],
   base: '/tripmates2/',
 })

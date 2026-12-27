@@ -3,6 +3,7 @@ import RequireAuth from '../components/RequireAuth'
 import { secondary } from '../components/ui'
 import { signOut } from '../lib/supabase'
 import { Install } from '../components/Pwa'
+import Notifications from '../components/Notifications'
 import { useTheme } from '../hooks/useTheme'
 
 export default function Perfil() {
@@ -15,6 +16,7 @@ export default function Perfil() {
         {dark ? 'Activar modo claro' : 'Activar modo oscuro'}
       </button>
       <Install />
+      <Notifications />
       <div className="mt-6">
         <RequireAuth>{s => (
           <section className="space-y-3 rounded-2xl bg-card p-5">
