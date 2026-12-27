@@ -72,3 +72,16 @@ select count(*) from trips;
 reset role; set role anon;
 \echo --- anónimo: debe fallar
 select * from trips;
+\echo --- vuelos: un usuario no puede tocar la cuota ni la caché (2 errores)
+reset role; set role authenticated;
+select public.take_flight_search('00000000-0000-0000-0000-00000000000a');
+select count(*) from flight_cache;
+\echo --- límite por usuario: ok x12 y luego user
+reset role; grant usage on schema public to service_role; set role service_role;
+select string_agg(public.take_flight_search('00000000-0000-0000-0000-00000000000a'), ',') from generate_series(1,13);
+\echo --- mismo vuelo dos veces: falla el segundo
+reset role; set role authenticated; set test.uid='00000000-0000-0000-0000-00000000000a';
+insert into trips(name,destination,start_date,end_date) values('v','Roma','2027-01-01','2027-01-03') returning id t \gset
+insert into proposals(trip_id,kind,title,source,data) values(:'t','flight','X','google','{"vuelo":"1"}');
+insert into proposals(trip_id,kind,title,source,data) values(:'t','flight','X','google','{"vuelo":"1"}');
+select count(*) from proposals where trip_id=:'t';

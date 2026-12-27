@@ -3,8 +3,8 @@ import { supabase } from './supabase'
 
 export type Kind = 'flight' | 'stay' | 'activity'
 export type Proposal = {
-  id: string; kind: Kind; title: string; link: string | null; price: number | null
-  source: 'manual' | 'osm'; data: Record<string, string>
+  id: string; title: string; link: string | null; price: number | null
+  source: 'manual' | 'osm' | 'google'; data: Record<string, string>
 }
 export const today = () => new Date().toLocaleDateString('sv')
 export const euro = (n: number) => n.toLocaleString('es', { style: 'currency', currency: 'EUR' })

@@ -4,6 +4,7 @@ dropdb --if-exists tm_test; createdb tm_test
 psql -q -d tm_test <<'SQL'
 do $$ begin create role anon; exception when duplicate_object then null; end $$;
 do $$ begin create role authenticated; exception when duplicate_object then null; end $$;
+do $$ begin create role service_role; exception when duplicate_object then null; end $$;
 create schema auth; create table auth.users(id uuid primary key, raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('test.uid',true),'')::uuid $f$;
 grant usage on schema auth, public to anon, authenticated;
@@ -16,5 +17,5 @@ grant usage on schema storage to anon, authenticated; grant all on storage.objec
 create function storage.foldername(n text) returns text[] language sql as $f$ select string_to_array(n,'/') $f$;
 create publication supabase_realtime;
 SQL
-for f in schema fase3 fase4 fase5 fase6 fase8; do psql -q -d tm_test -v ON_ERROR_STOP=1 -f supabase/$f.sql >/dev/null; done
+for f in schema fase3 fase4 fase5 fase6 fase8 fase9; do psql -q -d tm_test -v ON_ERROR_STOP=1 -f supabase/$f.sql >/dev/null; done
 psql -q -t -d tm_test -f tests/rls.sql
