@@ -24,12 +24,18 @@ export type HotelOffer = {
   hotelId: string
   name: string
   rating: string | null
+  reviews: string | null
   address: string | null
   price: number
+  pricePerNight: number | null
   currency: string
   room: string | null
   board: string | null
   cancellation: string | null
+  freeCancellation: boolean
+  type: string | null
+  amenities: string[]
+  image: string | null
   link: string | null
 }
 
@@ -223,9 +229,16 @@ export function mapHotelOffers(payload: unknown): HotelOffer[] {
     const name = text(hotel.name)
     if (!price || !name) return []
 
-    const address = record(hotel.address)
+    const nightly = record(hotel.rate_per_night)
+    const offers = list(hotel.prices).map(record)
+    const freeCancellation = hotel.free_cancellation === true
+      || offers.some(offer => offer.free_cancellation === true)
+    const amenities = list(hotel.amenities)
+      .map(item => text(record(item).name || item))
+      .filter(Boolean)
+    const firstImage = record(list(hotel.images)[0])
     const location = record(hotel.gps_coordinates)
-    const addressText = [text(address), text(hotel.neighborhood), text(hotel.city)].filter(Boolean).join(', ')
+    const addressText = [text(hotel.address), text(hotel.neighborhood), text(hotel.city)].filter(Boolean).join(', ')
     const coordinates = typeof location.latitude === 'number' && typeof location.longitude === 'number'
       ? `${location.latitude}, ${location.longitude}`
       : ''
@@ -233,13 +246,19 @@ export function mapHotelOffers(payload: unknown): HotelOffer[] {
       id: text(hotel.property_token) || `hotel-${index}-${name}`,
       hotelId: text(hotel.property_token) || `hotel-${index}`,
       name,
-      rating: text(hotel.overall_rating || hotel.hotel_class) || null,
+      rating: text(hotel.overall_rating) || null,
+      reviews: text(hotel.reviews) || null,
       address: addressText || coordinates || null,
       price,
+      pricePerNight: positiveNumber(nightly.extracted_lowest) ?? positiveNumber(nightly.lowest),
       currency: 'EUR',
-      room: null,
+      room: text(hotel.hotel_class) || null,
       board: null,
-      cancellation: null,
+      cancellation: freeCancellation ? 'Cancelación gratis' : null,
+      freeCancellation,
+      type: text(hotel.type) || null,
+      amenities,
+      image: validUrl(firstImage.thumbnail) ?? validUrl(firstImage.original_image),
       link: validUrl(hotel.link),
     }]
   }).sort((a, b) => a.price - b.price)

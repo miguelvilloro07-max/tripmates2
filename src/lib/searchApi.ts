@@ -24,12 +24,18 @@ export type HotelOffer = {
   hotelId: string
   name: string
   rating: string | null
+  reviews?: string | null
   address: string | null
   price: number
+  pricePerNight?: number | null
   currency: string
   room: string | null
   board: string | null
   cancellation: string | null
+  freeCancellation?: boolean
+  type?: string | null
+  amenities?: string[]
+  image?: string | null
   link: string | null
 }
 
@@ -125,6 +131,11 @@ export function searchStays(input: {
   checkInDate: string
   checkOutDate: string
   adults: number
+  bedrooms?: number
+  vacationRentals?: boolean
+  freeCancellation?: boolean
+  onlyFreeCancellation?: boolean
+  sort?: 'price' | 'rating' | 'reviews'
 }) {
   return invoke('search-stays', input, isHotelOffer)
 }

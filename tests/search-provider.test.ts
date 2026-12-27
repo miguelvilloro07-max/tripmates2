@@ -51,8 +51,14 @@ test('maps hotel results only when a total stay price is available', () => {
         property_token: 'hotel-token',
         name: 'Hotel Central',
         overall_rating: 4.3,
+        reviews: 1234,
+        type: 'vacation rental',
         address: 'Calle Mayor 1, Madrid',
+        rate_per_night: { extracted_lowest: 60 },
         total_rate: { extracted_lowest: 180 },
+        prices: [{ source: 'Booking.com', free_cancellation: true }],
+        amenities: ['Kitchen', 'Free Wi-Fi'],
+        images: [{ thumbnail: 'https://example.com/hotel.jpg' }],
         link: 'https://example.com/hotel',
       },
       {
@@ -66,6 +72,12 @@ test('maps hotel results only when a total stay price is available', () => {
   assert.equal(offers[0].name, 'Hotel Central')
   assert.equal(offers[0].price, 180)
   assert.equal(offers[0].rating, '4.3')
+  assert.equal(offers[0].reviews, '1234')
+  assert.equal(offers[0].pricePerNight, 60)
+  assert.equal(offers[0].freeCancellation, true)
+  assert.equal(offers[0].cancellation, 'Cancelación gratis')
+  assert.deepEqual(offers[0].amenities, ['Kitchen', 'Free Wi-Fi'])
+  assert.equal(offers[0].image, 'https://example.com/hotel.jpg')
   assert.equal(offers[0].link, 'https://example.com/hotel')
 })
 

@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { supabase, type Trip } from '../lib/supabase'
 import { today, useProposals } from '../lib/proposals'
-import { flightLinks, stayLinks, type Search } from '../lib/links'
 import SavedList from './SavedList'
 import Flights from './Flights'
-import { button, card, input, secondary } from './ui'
+import Stays from './Stays'
+import { button, card, input } from './ui'
 
 type Field = [key: string, label: string, type?: string]
 const fields: Record<'flight' | 'stay', Field[]> = {
@@ -18,17 +18,10 @@ const fields: Record<'flight' | 'stay', Field[]> = {
 
 export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 'stay' }) {
   const flight = kind === 'flight'
-  const [s, setS] = useState<Search>({ from: '', to: trip.destination, start: trip.start_date, end: trip.end_date, people: '2', max: '', direct: false })
-  const set = (k: keyof Search) => (e: { target: { value: string } }) => setS({ ...s, [k]: e.target.value })
-  const [links, setLinks] = useState<string[][]>([])
   const [error, setError] = useState('')
   const saved = useProposals(trip.id, kind)
   const labels = { ...Object.fromEntries(fields[kind].filter(([k]) => !['title', 'link', 'personas'].includes(k))), ...(flight && { numeros: 'Vuelos', total: 'Total' }) }
 
-  function search(e: FormEvent) {
-    e.preventDefault()
-    setLinks(flight ? flightLinks(s) : stayLinks(s))
-  }
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
@@ -41,31 +34,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
 
   return (
     <>
-      {flight ? <Flights trip={trip} onSaved={saved.reload} /> : (
-      <form onSubmit={search} onChange={() => setLinks([])} className={card}>
-        <h2 className="text-xl font-bold">{flight ? 'Buscar vuelos' : 'Buscar alojamiento'}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {flight && <label>Origen (ciudad o código, p. ej. MAD)<input required value={s.from} onChange={set('from')} className={input} /></label>}
-          <label>{flight ? 'Destino (ciudad o código)' : 'Ciudad'}<input required value={s.to} onChange={set('to')} className={input} /></label>
-          <label>{flight ? 'Ida' : 'Entrada'}<input type="date" required value={s.start} onChange={set('start')} className={input} /></label>
-          <label>{flight ? 'Vuelta' : 'Salida'}<input type="date" required min={s.start} value={s.end} onChange={set('end')} className={input} /></label>
-          <label>{flight ? 'Pasajeros' : 'Huéspedes'}<input type="number" required min="1" max={flight ? 9 : 16} value={s.people} onChange={set('people')} className={input} /></label>
-          {flight && <label>Máximo por persona (€)<input type="number" min="1" step="1" value={s.max} onChange={set('max')} className={input} /></label>}
-        </div>
-        {flight && <label className="flex gap-2"><input type="checkbox" checked={s.direct} onChange={e => setS({ ...s, direct: e.target.checked })} />Solo vuelos directos</label>}
-        <button className={button}>Preparar búsqueda</button>
-        {links.length > 0 && (
-          <>
-            <div className="flex flex-wrap gap-3">
-              {links.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noreferrer" className={secondary}>{name}</a>)}
-            </div>
-            <p className="text-sm text-muted">{flight
-              ? 'Comprueba los filtros en cada web. Skyscanner y Kayak solo se rellenan con códigos de 3 letras. Google Flights no recibe pasajeros ni precio máximo.'
-              : 'Comprueba fechas y huéspedes en cada web.'}</p>
-          </>
-        )}
-      </form>
-      )}
+      {flight ? <Flights trip={trip} onSaved={saved.reload} /> : <Stays trip={trip} onSaved={saved.reload} />}
 
       <details className={card}>
         <summary className="cursor-pointer font-bold">Añadir una propuesta a mano</summary>
@@ -81,7 +50,7 @@ export default function Bookings({ trip, kind }: { trip: Trip; kind: 'flight' | 
                       min={name === 'personas' ? 1 : type === 'number' ? 0 : undefined}
                       step={name === 'price' ? '0.01' : undefined}
                       pattern={type === 'url' ? 'https?://.+' : undefined}
-                      defaultValue={name === 'consulta' ? today() : name === 'personas' ? s.people : ''} />}
+                      defaultValue={name === 'consulta' ? today() : name === 'personas' ? '2' : ''} />}
               </label>
             ))}
           </div>
