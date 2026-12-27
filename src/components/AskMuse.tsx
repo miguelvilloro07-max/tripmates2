@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase, type Trip } from '../lib/supabase'
 import { button, card, input } from './ui'
+import { euro } from '../lib/proposals'
+
+type Proposal = { id: string; title: string; link: string | null; price: number | null; data: Record<string, string> }
 
 type Request = {
   id: string
@@ -20,6 +23,7 @@ const statusLabel: Record<Request['status'], string> = {
 
 export default function AskMuse({ trip }: { trip: Trip }) {
   const [items, setItems] = useState<Request[]>([])
+  const [proposals, setProposals] = useState<Proposal[]>([])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -32,6 +36,8 @@ export default function AskMuse({ trip }: { trip: Trip }) {
       .limit(10)
     if (error) setMessage('Aún no está activado: falta ejecutar fase10.sql en Supabase.')
     else setItems(data as Request[])
+    const { data: props } = await supabase.from('proposals').select('id, title, link, price, data').eq('trip_id', trip.id).order('created_at')
+    if (props) setProposals(props as Proposal[])
   }, [trip.id])
 
   useEffect(() => {
@@ -102,6 +108,17 @@ export default function AskMuse({ trip }: { trip: Trip }) {
                 {statusLabel[item.status]} · {new Date(item.created_at).toLocaleString('es')}
               </p>
               {item.answer && <p className="mt-1 whitespace-pre-wrap text-sm">{item.answer}</p>}
+              {proposals.filter(p => p.data?.request_id === item.id).length > 0 && (
+                <ul className="mt-2 space-y-2">
+                  {proposals.filter(p => p.data?.request_id === item.id).map(p => (
+                    <li key={p.id} className="rounded-xl border border-line p-3">
+                      <p className="font-semibold">{p.title}</p>
+                      {p.price !== null && <p className="text-sm text-muted">{euro(p.price)} por persona</p>}
+                      {p.link && <a href={p.link} target="_blank" rel="noreferrer" className="text-sea underline">Ver y reservar</a>}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           ))}
         </div>
