@@ -8,12 +8,14 @@ import { useTheme } from '../hooks/useTheme'
 
 export default function Perfil() {
   const { dark, toggle } = useTheme()
+  const big = localStorage.getItem('font-big') === '1'
   return (
     <>
       <h1 className="text-3xl font-bold">Perfil</h1>
       <button onClick={toggle} className="mt-6 flex w-full items-center gap-3 rounded-2xl bg-card p-5 text-left">
         {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
         {dark ? 'Activar modo claro' : 'Activar modo oscuro'}
+        <button className={secondary} onClick={() => { localStorage.setItem('font-big', big ? '0' : '1'); document.documentElement.style.fontSize = big ? '' : '112.5%'; location.reload() }}>{big ? 'Letra normal' : 'Letra grande'}</button>
       </button>
       <Install />
       <Notifications />

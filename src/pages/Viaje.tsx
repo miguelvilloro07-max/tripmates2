@@ -17,6 +17,8 @@ import FinalSummary from '../components/FinalSummary'
 import Routes from '../components/Routes'
 import WeatherLegs from '../components/WeatherLegs'
 import QuickConvert from '../components/QuickConvert'
+import Emergency from '../components/Emergency'
+import BudgetSimulator from '../components/BudgetSimulator'
 import { useTrips } from '../hooks/useData'
 import { privateUrl, supabase, type Trip } from '../lib/supabase'
 import { button, card, secondary } from '../components/ui'
@@ -122,6 +124,8 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
         </div>
       </section>
 
+      <BudgetSimulator trip={trip} />
+      <Emergency trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
       <Ideas trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
       <Pot trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
       <Packing trip={trip} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
@@ -158,6 +162,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
       </section>
       <section className="mt-6 flex flex-wrap gap-3">
         <button onClick={() => setEditing(true)} className={secondary}>Editar viaje</button>
+        <button onClick={() => window.print()} className={secondary}>Imprimir / guardar PDF</button>
         {owner
           ? <button onClick={removeTrip} className="flex items-center gap-2 rounded-full border border-red-300 px-4 py-2 text-red-700"><Trash2 size={16} aria-hidden />Eliminar viaje</button>
           : <button onClick={() => removeMember(userId)} className="rounded-full border border-red-300 px-4 py-2 text-red-700">Salir del viaje</button>}

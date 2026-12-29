@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useRows } from '../lib/useRows'
 import { supabase } from '../lib/supabase'
 import { euro, type Proposal } from '../lib/proposals'
 import { card } from './ui'
@@ -7,6 +8,7 @@ type Props = { items?: Proposal[]; error: string; reload: () => void; labels: Re
 
 export default function SavedList({ items, error, reload, labels, max, tripId }: Props) {
   const [compare, setCompare] = useState<string[]>([])
+  const comments = useRows<{ id: string; proposal_id: string; author_name: string; body: string }>('proposal_comments', '*', tripId ?? '')
   const chosen = (items ?? []).filter(p => compare.includes(p.id))
   const toggle = (id: string) => setCompare(c => c.includes(id) ? c.filter(x => x !== id) : c.length >= 3 ? c : [...c, id])
   async function remove(id: string) {
@@ -42,6 +44,20 @@ export default function SavedList({ items, error, reload, labels, max, tripId }:
               }} className="text-sea underline">Vigilar precio</button>}
               <button onClick={() => remove(p.id)} className="text-muted underline">Borrar</button>
             </div>
+            {(comments.rows ?? []).filter(c => c.proposal_id === p.id).map(c => <p key={c.id} className="mt-1 text-sm"><strong>{c.author_name}:</strong> {c.body}</p>)}
+            {tripId && <form className="mt-2 flex gap-2" onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+              e.preventDefault()
+              const form = e.currentTarget
+              const body = String(new FormData(form).get('body') ?? '').trim()
+              if (!body) return
+              const { data } = await supabase.auth.getUser()
+              const { error } = await supabase.from('proposal_comments').insert({ proposal_id: p.id, trip_id: tripId, author_id: data.user?.id, author_name: data.user?.email?.split('@')[0] ?? 'Participante', body })
+              if (error) alert('No se pudo comentar. ¿Has ejecutado fase17.sql?')
+              else { form.reset(); comments.reload() }
+            }}>
+              <input name="body" maxLength={500} placeholder="Comentar esta opción…" aria-label={`Comentar ${p.title}`} className="w-full rounded-xl border border-line bg-bg px-3 py-2" />
+              <button className="shrink-0 text-sea underline">Comentar</button>
+            </form>}
           </li>
         ))}
       </ul>

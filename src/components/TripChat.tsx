@@ -7,6 +7,7 @@ type Msg = { id: string; author_id: string | null; author_name: string; body: st
 
 export default function TripChat({ trip, userId, userName }: { trip: Trip; userId: string; userName: string }) {
   const { rows, error, reload } = useRows<Msg>('trip_messages', '*', trip.id)
+  const reactions = useRows<{ message_id: string; user_id: string; emoji: string }>('message_reactions', '*', trip.id)
   const [text, setText] = useState('')
   const [note, setNote] = useState('')
   const msgs = [...(rows ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-100)
@@ -36,6 +37,17 @@ export default function TripChat({ trip, userId, userName }: { trip: Trip; userI
           <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-2 ${m.author_id === userId ? 'ml-auto bg-sea text-white' : 'bg-bg'}`}>
             <p className="text-xs font-semibold opacity-80">{m.is_muse ? '🤖 Muse' : m.author_name} · {new Date(m.created_at).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
             <p className="whitespace-pre-wrap break-words">{m.body}</p>
+            <p className="mt-1 flex gap-2">
+              {['👍', '❤️', '😂', '🎉'].map(emoji => {
+                const n = (reactions.rows ?? []).filter(r => r.message_id === m.id && r.emoji === emoji).length
+                const mine = (reactions.rows ?? []).some(r => r.message_id === m.id && r.emoji === emoji && r.user_id === userId)
+                return <button key={emoji} aria-label={`Reaccionar ${emoji}`} className={mine ? 'font-bold underline' : 'opacity-70'} onClick={async () => {
+                  if (mine) await supabase.from('message_reactions').delete().match({ message_id: m.id, user_id: userId, emoji })
+                  else await supabase.from('message_reactions').insert({ message_id: m.id, trip_id: trip.id, user_id: userId, emoji })
+                  reactions.reload()
+                }}>{emoji}{n ? ` ${n}` : ''}</button>
+              })}
+            </p>
           </div>
         ))}
       </div>
