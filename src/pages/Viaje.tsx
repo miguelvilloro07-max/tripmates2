@@ -7,6 +7,10 @@ import Legs from '../components/Legs'
 import TripChat from '../components/TripChat'
 import Countdown from '../components/Countdown'
 import Diary from '../components/Diary'
+import Pot from '../components/Pot'
+import TravelMode from '../components/TravelMode'
+import ShareTrip from '../components/ShareTrip'
+import Packing from '../components/Packing'
 import { useTrips } from '../hooks/useData'
 import { privateUrl, supabase, type Trip } from '../lib/supabase'
 import { button, card, secondary } from '../components/ui'
@@ -84,6 +88,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
 
       {trip.description && <p className="mt-5 whitespace-pre-wrap rounded-2xl border border-line bg-card p-5 text-muted">{trip.description}</p>}
 
+      <TravelMode trip={trip} />
       <Countdown trip={trip} />
       <div className="mt-6"><Legs trip={trip} /></div>
       <section className="mt-6">
@@ -106,6 +111,9 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
         </div>
       </section>
 
+      <Pot trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
+      <Packing trip={trip} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
+      <ShareTrip trip={trip} reload={reload} />
       <Diary trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
       <TripChat trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
       <section className={card}>
