@@ -14,6 +14,9 @@ import Packing from '../components/Packing'
 import Ideas from '../components/Ideas'
 import Alerts from '../components/Alerts'
 import FinalSummary from '../components/FinalSummary'
+import Routes from '../components/Routes'
+import WeatherLegs from '../components/WeatherLegs'
+import QuickConvert from '../components/QuickConvert'
 import { useTrips } from '../hooks/useData'
 import { privateUrl, supabase, type Trip } from '../lib/supabase'
 import { button, card, secondary } from '../components/ui'
@@ -96,6 +99,9 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
       <FinalSummary trip={trip} />
       <Countdown trip={trip} />
       <div className="mt-6"><Legs trip={trip} /></div>
+      <Routes trip={trip} />
+      <WeatherLegs trip={trip} />
+      <QuickConvert trip={trip} />
       <section className="mt-6">
         <h2 className="text-xl font-bold">Organizar viaje</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
