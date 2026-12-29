@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CalendarDays, ClipboardCheck, Compass, Copy, Map, ReceiptText, Trash2, UserPlus, Users, Vote, type LucideIcon } from 'lucide-react'
 import RequireAuth from '../components/RequireAuth'
@@ -6,19 +6,20 @@ import TripForm from '../components/TripForm'
 import Legs from '../components/Legs'
 import TripChat from '../components/TripChat'
 import Countdown from '../components/Countdown'
-import Diary from '../components/Diary'
-import Pot from '../components/Pot'
+const Diary = lazy(() => import('../components/Diary'))
+const Pot = lazy(() => import('../components/Pot'))
 import TravelMode from '../components/TravelMode'
-import ShareTrip from '../components/ShareTrip'
-import Packing from '../components/Packing'
-import Ideas from '../components/Ideas'
+const ShareTrip = lazy(() => import('../components/ShareTrip'))
+const Packing = lazy(() => import('../components/Packing'))
+const Ideas = lazy(() => import('../components/Ideas'))
 import Alerts from '../components/Alerts'
 import FinalSummary from '../components/FinalSummary'
 import Routes from '../components/Routes'
 import WeatherLegs from '../components/WeatherLegs'
 import QuickConvert from '../components/QuickConvert'
-import Emergency from '../components/Emergency'
-import BudgetSimulator from '../components/BudgetSimulator'
+import TripSearch from '../components/TripSearch'
+const Emergency = lazy(() => import('../components/Emergency'))
+const BudgetSimulator = lazy(() => import('../components/BudgetSimulator'))
 import { useTrips } from '../hooks/useData'
 import { privateUrl, supabase, type Trip } from '../lib/supabase'
 import { button, card, secondary } from '../components/ui'
@@ -96,6 +97,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
 
       {trip.description && <p className="mt-5 whitespace-pre-wrap rounded-2xl border border-line bg-card p-5 text-muted">{trip.description}</p>}
 
+      <TripSearch trip={trip} />
       <Alerts trip={trip} />
       <TravelMode trip={trip} />
       <FinalSummary trip={trip} />
@@ -124,13 +126,13 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
         </div>
       </section>
 
-      <BudgetSimulator trip={trip} />
-      <Emergency trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
-      <Ideas trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
-      <Pot trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
-      <Packing trip={trip} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
-      <ShareTrip trip={trip} reload={reload} />
-      <Diary trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
+      <Suspense fallback={null}><BudgetSimulator trip={trip} /></Suspense>
+      <Suspense fallback={null}><Emergency trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} /></Suspense>
+      <Suspense fallback={null}><Ideas trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} /></Suspense>
+      <Suspense fallback={null}><Pot trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} /></Suspense>
+      <Suspense fallback={null}><Packing trip={trip} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} /></Suspense>
+      <Suspense fallback={null}><ShareTrip trip={trip} reload={reload} /></Suspense>
+      <Suspense fallback={null}><Diary trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} /></Suspense>
       <TripChat trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
       <section className={card}>
         <div className="flex items-center justify-between">
