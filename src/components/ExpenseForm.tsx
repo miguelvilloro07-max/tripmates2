@@ -100,7 +100,7 @@ export default function ExpenseForm({ trip, userId, people, onSaved }: { trip: T
           ))}
         </fieldset>
         <label className="block">Notas<textarea name="notes" maxLength={1000} className={input} /></label>
-        <label className="block">Justificante (opcional)<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className={input} /></label>
+        <label className="block">Foto del ticket o justificante (opcional)<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" className={input} /></label>
         {error && <p role="alert">{error}</p>}
         <button disabled={busy} className={button}>{busy ? 'Guardando…' : 'Guardar gasto'}</button>
       </form>

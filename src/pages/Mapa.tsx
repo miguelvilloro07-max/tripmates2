@@ -75,9 +75,25 @@ function View({ trip }: { trip: Trip }) {
       </div>
       <div ref={box} className="relative z-0 h-[60dvh] rounded-2xl" />
       {!points.length && <p className="mt-3 text-muted">Aún no hay puntos con ubicación.</p>}
+      {(() => {
+        const home = (proposals.rows ?? []).find(p => p.kind === 'stay' && p.favorite && p.data.lat)
+        if (!home) return null
+        const km = (lat: number, lon: number) => {
+          const r = (x: number) => x * Math.PI / 180
+          const a = Math.sin(r(lat - Number(home.data.lat)) / 2) ** 2 + Math.cos(r(Number(home.data.lat))) * Math.cos(r(lat)) * Math.sin(r(lon - Number(home.data.lon)) / 2) ** 2
+          return 6371 * 2 * Math.asin(Math.sqrt(a))
+        }
+        const near = points.filter(p => p.title !== home.title).map(p => ({ ...p, d: km(p.lat, p.lon) })).sort((a, b) => a.d - b.d)
+        return (
+          <section className={card}>
+            <h2 className="text-xl font-bold">Distancias desde {home.title}</h2>
+            {near.map((p, i) => <p key={i}>{p.title}: {p.d < 1 ? `${Math.round(p.d * 1000)} m` : `${p.d.toFixed(1).replace('.', ',')} km`} en línea recta</p>)}
+          </section>
+        )
+      })()}
       <section className={card}>
-        <h2 className="text-xl font-bold">Alojamientos sin ubicar</h2>
-        {proposals.rows?.filter(p => p.kind === 'stay' && !p.data.lat).map(p => (
+        <h2 className="text-xl font-bold">Sin ubicar en el mapa</h2>
+        {proposals.rows?.filter(p => p.kind !== 'flight' && !p.data.lat).map(p => (
           <p key={p.id} className="flex justify-between gap-3">{p.title}<button onClick={() => place(p)} className={secondary}>Ubicar</button></p>
         ))}
         {message && <p role="status">{message}</p>}

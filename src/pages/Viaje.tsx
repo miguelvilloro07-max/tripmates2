@@ -6,6 +6,7 @@ import TripForm from '../components/TripForm'
 import Legs from '../components/Legs'
 import TripChat from '../components/TripChat'
 import Countdown from '../components/Countdown'
+import Diary from '../components/Diary'
 import { useTrips } from '../hooks/useData'
 import { privateUrl, supabase, type Trip } from '../lib/supabase'
 import { button, card, secondary } from '../components/ui'
@@ -44,7 +45,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
   async function removeTrip() {
     if (!confirm('¿Eliminar este viaje para todos?')) return
     // Primero los archivos: sin el viaje ya no habría permiso para borrarlos
-    for (const name of ['trip-images', 'documents', 'receipts']) {
+    for (const name of ['trip-images', 'documents', 'receipts', 'trip-photos']) {
       const bucket = supabase.storage.from(name)
       const { data, error } = await bucket.list(trip.id, { limit: 1000 })
       if (error || (data.length && (await bucket.remove(data.map(f => `${trip.id}/${f.name}`))).error))
@@ -105,6 +106,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
         </div>
       </section>
 
+      <Diary trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
       <TripChat trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
       <section className={card}>
         <div className="flex items-center justify-between">
