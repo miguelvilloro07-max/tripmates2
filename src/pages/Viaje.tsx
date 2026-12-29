@@ -4,6 +4,8 @@ import { CalendarDays, ClipboardCheck, Compass, Copy, Map, ReceiptText, Trash2, 
 import RequireAuth from '../components/RequireAuth'
 import TripForm from '../components/TripForm'
 import Legs from '../components/Legs'
+import TripChat from '../components/TripChat'
+import Countdown from '../components/Countdown'
 import { useTrips } from '../hooks/useData'
 import { privateUrl, supabase, type Trip } from '../lib/supabase'
 import { button, card, secondary } from '../components/ui'
@@ -81,6 +83,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
 
       {trip.description && <p className="mt-5 whitespace-pre-wrap rounded-2xl border border-line bg-card p-5 text-muted">{trip.description}</p>}
 
+      <Countdown trip={trip} />
       <div className="mt-6"><Legs trip={trip} /></div>
       <section className="mt-6">
         <h2 className="text-xl font-bold">Organizar viaje</h2>
@@ -102,6 +105,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
         </div>
       </section>
 
+      <TripChat trip={trip} userId={userId} userName={members.find(m => m.user_id === userId)?.profiles?.name ?? ''} />
       <section className={card}>
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-xl font-bold"><Users size={20} aria-hidden />Participantes <span className="text-muted">({members.length})</span></h2>

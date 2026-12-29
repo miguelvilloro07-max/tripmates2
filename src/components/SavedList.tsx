@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { euro, type Proposal } from '../lib/proposals'
 import { card } from './ui'
@@ -5,6 +6,9 @@ import { card } from './ui'
 type Props = { items?: Proposal[]; error: string; reload: () => void; labels: Record<string, string>; max?: string; tripId?: string }
 
 export default function SavedList({ items, error, reload, labels, max, tripId }: Props) {
+  const [compare, setCompare] = useState<string[]>([])
+  const chosen = (items ?? []).filter(p => compare.includes(p.id))
+  const toggle = (id: string) => setCompare(c => c.includes(id) ? c.filter(x => x !== id) : c.length >= 3 ? c : [...c, id])
   async function remove(id: string) {
     if (!confirm('¿Borrar esta propuesta para todo el grupo?')) return
     const { error } = await supabase.from('proposals').delete().eq('id', id)
@@ -29,7 +33,8 @@ export default function SavedList({ items, error, reload, labels, max, tripId }:
               </p>
             )}
             {Object.entries(labels).map(([k, label]) => p.data[k] && <p key={k} className="whitespace-pre-wrap">{label}: {p.data[k]}</p>)}
-            <div className="mt-2 flex gap-4">
+            <div className="mt-2 flex flex-wrap gap-4">
+              <label className="text-sea"><input type="checkbox" checked={compare.includes(p.id)} onChange={() => toggle(p.id)} /> Comparar</label>
               {p.link && <a href={p.link} target="_blank" rel="noreferrer" className="text-sea underline">Abrir enlace</a>}
               {tripId && p.price !== null && <button onClick={async () => {
                 const { error } = await supabase.from('price_watches').insert({ trip_id: tripId, proposal_id: p.id, title: p.title, link: p.link, last_price: p.price })
@@ -40,6 +45,22 @@ export default function SavedList({ items, error, reload, labels, max, tripId }:
           </li>
         ))}
       </ul>
+      {chosen.length >= 2 && (
+        <div className="overflow-x-auto">
+          <h3 className="font-bold">Comparador</h3>
+          <table className="mt-2 w-full text-sm">
+            <thead><tr><th className="text-left p-2"></th>{chosen.map(p => <th key={p.id} className="text-left p-2">{p.title}</th>)}</tr></thead>
+            <tbody>
+              <tr><td className="p-2 font-semibold">{labels.price}</td>{chosen.map(p => <td key={p.id} className="p-2">{p.price === null ? '—' : euro(p.price)}{p.price !== null && Number(p.data.personas) > 0 ? ` (${euro(p.price / Number(p.data.personas))}/persona)` : ''}</td>)}</tr>
+              {Object.entries(labels).filter(([k]) => k !== 'price').map(([k, label]) => (
+                <tr key={k}><td className="p-2 font-semibold">{label}</td>{chosen.map(p => <td key={p.id} className="p-2">{p.data[k] || '—'}</td>)}</tr>
+              ))}
+              <tr><td className="p-2 font-semibold">Enlace</td>{chosen.map(p => <td key={p.id} className="p-2">{p.link ? <a href={p.link} target="_blank" rel="noreferrer" className="text-sea underline">Ver y reservar</a> : '—'}</td>)}</tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+      {chosen.length === 1 && <p className="text-sm text-muted">Marca otra opción para compararlas lado a lado (máximo 3).</p>}
     </section>
   )
 }
