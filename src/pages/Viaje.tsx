@@ -21,6 +21,7 @@ import TripSearch from '../components/TripSearch'
 import OfflinePack from '../components/OfflinePack'
 import Backup from '../components/Backup'
 import Welcome from '../components/Welcome'
+import InviteShare from '../components/InviteShare'
 const Emergency = lazy(() => import('../components/Emergency'))
 const BudgetSimulator = lazy(() => import('../components/BudgetSimulator'))
 import { useTrips } from '../hooks/useData'
@@ -101,6 +102,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
       {trip.description && <p className="mt-5 whitespace-pre-wrap rounded-2xl border border-line bg-card p-5 text-muted">{trip.description}</p>}
 
       <Welcome />
+      <InviteShare trip={trip} />
       <TripSearch trip={trip} />
       <Alerts trip={trip} />
       <TravelMode trip={trip} />
