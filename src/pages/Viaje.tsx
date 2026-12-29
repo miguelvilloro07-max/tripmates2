@@ -18,6 +18,9 @@ import Routes from '../components/Routes'
 import WeatherLegs from '../components/WeatherLegs'
 import QuickConvert from '../components/QuickConvert'
 import TripSearch from '../components/TripSearch'
+import OfflinePack from '../components/OfflinePack'
+import Backup from '../components/Backup'
+import Welcome from '../components/Welcome'
 const Emergency = lazy(() => import('../components/Emergency'))
 const BudgetSimulator = lazy(() => import('../components/BudgetSimulator'))
 import { useTrips } from '../hooks/useData'
@@ -97,6 +100,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
 
       {trip.description && <p className="mt-5 whitespace-pre-wrap rounded-2xl border border-line bg-card p-5 text-muted">{trip.description}</p>}
 
+      <Welcome />
       <TripSearch trip={trip} />
       <Alerts trip={trip} />
       <TravelMode trip={trip} />
@@ -106,6 +110,8 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
       <Routes trip={trip} />
       <WeatherLegs trip={trip} />
       <QuickConvert trip={trip} />
+      <OfflinePack trip={trip} />
+      <Backup trip={trip} />
       <section className="mt-6">
         <h2 className="text-xl font-bold">Organizar viaje</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
