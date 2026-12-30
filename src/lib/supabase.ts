@@ -15,7 +15,7 @@ export type Trip = {
 // Al cerrar sesión se borra todo lo del usuario guardado en el navegador (solo queda el tema)
 supabase.auth.onAuthStateChange(event => {
   if (event !== 'SIGNED_OUT') return
-  for (const key of Object.keys(localStorage)) if (/^(sb-|seen-)/.test(key)) localStorage.removeItem(key)
+  for (const key of Object.keys(localStorage)) if (!/^(theme|font-big|welcome-done)$/.test(key)) localStorage.removeItem(key)
   sessionStorage.clear()
 })
 
