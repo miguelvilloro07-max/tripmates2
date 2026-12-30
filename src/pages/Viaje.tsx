@@ -22,6 +22,7 @@ import OfflinePack from '../components/OfflinePack'
 import Backup from '../components/Backup'
 import Welcome from '../components/Welcome'
 import InviteShare from '../components/InviteShare'
+import { imagenPolonia } from '../assets/polonia'
 const Emergency = lazy(() => import('../components/Emergency'))
 const BudgetSimulator = lazy(() => import('../components/BudgetSimulator'))
 import { useTrips } from '../hooks/useData'
@@ -84,7 +85,7 @@ function Detail({ trip, userId, reload }: { trip: Trip; userId: string; reload: 
   return (
     <>
       <section className="relative overflow-hidden rounded-[2rem] bg-[#0f5f59] text-white">
-        {image && <img src={image} alt="" className="absolute inset-0 size-full object-cover opacity-25" />}
+        {(image || /polonia|varsovia|cracovia/i.test(`${trip.name} ${trip.destination}`) ? imagenPolonia : '') && <img src={image || imagenPolonia} alt="" className="absolute inset-0 size-full object-cover opacity-25" />}
         <div className="absolute inset-0 bg-gradient-to-r from-[#0f5f59] via-[#0f5f59]/90 to-transparent" />
         <div className="relative p-6 sm:p-8">
           <p className="flex items-center gap-2 text-sm font-semibold text-sun"><Map size={16} aria-hidden />{trip.destination}</p>
