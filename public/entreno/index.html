@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src https://jewoytndvbkxhihyoerg.supabase.co wss://jewoytndvbkxhihyoerg.supabase.co; img-src 'self' data:; base-uri 'self'; form-action 'self'">
+<title>Mi Entreno</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0}main{max-width:640px;margin:auto;padding:20px 16px 90px}
+h1{font-size:32px;margin:8px 0}.card{background:#1e293b;border-radius:18px;padding:18px;margin:14px 0}.muted{color:#94a3b8}
+input,select,textarea{width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:16px}
+button{background:#f97316;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:700;font-size:16px;cursor:pointer}
+button.sec{background:#334155}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ex{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:6px}
+.big{font-size:28px;font-weight:800;color:#fb923c}nav{position:fixed;bottom:0;left:0;right:0;background:#020617;display:flex;justify-content:space-around;padding:10px}
+nav button{background:none;color:#cbd5e1;padding:8px}nav button.on{color:#fb923c}.hidden{display:none}li{margin:8px 0}
+</style></head><body><main>
+<h1>🏋️ Mi Entreno</h1><p class="muted">Gimnasio, pista y peso corporal. Llega fino al partido.</p>
+<section id="auth" class="card"><h2>Entra o crea tu cuenta</h2>
+<label>Correo<input id="email" type="email" autocomplete="email"></label>
+<label>Contraseña<input id="pass" type="password" autocomplete="current-password"></label>
+<button id="login">Entrar</button> <button id="signup" class="sec">Crear cuenta</button><p id="authmsg" class="muted"></p></section>
+<div id="app" class="hidden">
+<section data-page="hoy"><div class="card"><h2>Próximo partido</h2><p id="match" class="big"></p>
+<label>Fecha<input id="matchdate" type="date" value="2027-01-10"></label><p class="muted">En casa vs La Salle Montemolín</p></div>
+<div class="card"><h2>Tu semana</h2><p id="summary"></p></div></section>
+<section data-page="nueva" class="hidden"><div class="card"><h2>Registrar sesión</h2>
+<div class="row"><label>Fecha<input id="fecha" type="date"></label><label>Tipo<select id="tipo"><option>gimnasio</option><option>pista</option><option>carrera</option><option>otro</option></select></label></div>
+<div class="row"><label>Duración (min)<input id="dur" type="number" min="1"></label><label>Sensación 1-5<input id="sens" type="number" min="1" max="5"></label></div>
+<h3>Ejercicios</h3><p class="muted">Ejercicio · series · repeticiones · kg</p><div id="exs"></div>
+<button id="addex" class="sec" type="button">+ Ejercicio</button>
+<label>Notas<textarea id="notas"></textarea></label><button id="save">Guardar sesión</button><p id="msg" class="muted"></p></div></section>
+<section data-page="historial" class="hidden"><div class="card"><h2>Historial</h2><ul id="hist"></ul></div>
+<div class="card"><h2>Marcas personales</h2><ul id="prs"></ul></div></section>
+<section data-page="peso" class="hidden"><div class="card"><h2>Peso corporal</h2>
+<div class="row"><label>Fecha<input id="wfecha" type="date"></label><label>Peso (kg)<input id="wpeso" type="number" step="0.1"></label></div>
+<button id="wsave">Guardar peso</button><div id="chart"></div><ul id="wlist"></ul></div>
+<button id="out" class="sec">Cerrar sesión</button></section>
+</div></main>
+<nav id="nav" class="hidden"><button data-p="hoy" class="on">Hoy</button><button data-p="nueva">Nueva</button><button data-p="historial">Historial</button><button data-p="peso">Peso</button></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const sb=supabase.createClient('https://jewoytndvbkxhihyoerg.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impld295dG5kdmJreGhpaHlvZXJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MzY1MTQsImV4cCI6MjExMzUxMjUxNH0.jmA_wp1bv9M5VaUl6720KBeDCIHlWfCBJH84VgCeLzo');
+const $=id=>document.getElementById(id);const today=new Date().toISOString().slice(0,10);
+['fecha','wfecha'].forEach(i=>$(i).value=today);
+function match(){const d=new Date($('matchdate').value+'T12:00');const n=Math.ceil((d-new Date())/864e5);
+$('match').textContent=n>1?`Faltan ${n} días`:n===1?'¡Mañana!':n===0?'¡Hoy hay partido!':'Partido jugado';}
+$('matchdate').onchange=match;match();
+function addEx(){const d=document.createElement('div');d.className='ex';
+d.innerHTML='<input placeholder="Sentadilla" class="e"><input type="number" placeholder="4" class="s"><input type="number" placeholder="8" class="r"><input type="number" step="0.5" placeholder="60" class="k">';
+$('exs').appendChild(d)}addEx();$('addex').onclick=addEx;
+$('login').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('pass').value});if(error)$('authmsg').textContent=error.message;else show()};
+$('signup').onclick=async()=>{const{data,error}=await sb.auth.signUp({email:$('email').value,password:$('pass').value});
+$('authmsg').textContent=error?error.message:(data.session?'Cuenta creada.':'Cuenta creada. Revisa tu correo para confirmarla y luego entra.');if(data.session)show()};
+$('out').onclick=async()=>{await sb.auth.signOut();location.reload()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-page]').forEach(s=>s.classList.toggle('hidden',s.dataset.page!==b.dataset.p));
+document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b))});
+$('save').onclick=async()=>{const{data:u}=await sb.auth.getUser();
+const{data:w,error}=await sb.from('entreno_workouts').insert({user_id:u.user.id,fecha:$('fecha').value,tipo:$('tipo').value,duracion_min:+$('dur').value||null,sensacion:+$('sens').value||null,notas:$('notas').value||null}).select().single();
+if(error){$('msg').textContent=error.message;return}
+const rows=[...document.querySelectorAll('.ex')].map(d=>({workout_id:w.id,user_id:u.user.id,ejercicio:d.querySelector('.e').value.trim(),series:+d.querySelector('.s').value||1,repeticiones:+d.querySelector('.r').value||null,peso_kg:+d.querySelector('.k').value||null})).filter(r=>r.ejercicio);
+if(rows.length)await sb.from('entreno_sets').insert(rows);
+$('msg').textContent='Sesión guardada 💪';load()};
+$('wsave').onclick=async()=>{const{data:u}=await sb.auth.getUser();
+await sb.from('entreno_body_weight').insert({user_id:u.user.id,fecha:$('wfecha').value,peso_kg:+$('wpeso').value});load()};
+async function load(){const{data:ws}=await sb.from('entreno_workouts').select('*').order('fecha',{ascending:false}).limit(50);
+const{data:sets}=await sb.from('entreno_sets').select('*').order('created_at',{ascending:false}).limit(500);
+const{data:bw}=await sb.from('entreno_body_weight').select('*').order('fecha');
+const week=(ws||[]).filter(w=>(Date.now()-new Date(w.fecha))/864e5<7).length;
+$('summary').innerHTML=`Sesiones esta semana: <b>${week}</b><br>Última: <b>${ws&&ws[0]?ws[0].fecha+' · '+ws[0].tipo:'todavía ninguna'}</b>`;
+$('hist').innerHTML=(ws||[]).map(w=>`<li><b>${w.fecha}</b> · ${w.tipo}${w.duracion_min?' · '+w.duracion_min+' min':''}${w.sensacion?' · sensación '+w.sensacion+'/5':''}<br><span class="muted">${(sets||[]).filter(s=>s.workout_id===w.id).map(s=>`${s.ejercicio} ${s.series}×${s.repeticiones||'-'}${s.peso_kg?' @ '+s.peso_kg+' kg':''}`).join(' · ')}</span></li>`).join('')||'<li>Sin sesiones todavía.</li>';
+const pr={};(sets||[]).forEach(s=>{if(s.peso_kg&&(!pr[s.ejercicio]||s.peso_kg>pr[s.ejercicio]))pr[s.ejercicio]=s.peso_kg});
+$('prs').innerHTML=Object.entries(pr).sort((a,b)=>b[1]-a[1]).map(([e,k])=>`<li><b>${e}</b>: ${k} kg</li>`).join('')||'<li>Registra ejercicios con peso para ver tus marcas.</li>';
+$('wlist').innerHTML=(bw||[]).slice().reverse().map(w=>`<li>${w.fecha}: <b>${w.peso_kg} kg</b></li>`).join('');
+if(bw&&bw.length>1){const v=bw.map(w=>+w.peso_kg),mn=Math.min(...v)-1,mx=Math.max(...v)+1;
+const pts=v.map((y,i)=>`${i/(v.length-1)*300},${90-(y-mn)/(mx-mn)*80}`).join(' ');
+$('chart').innerHTML=`<svg viewBox="0 0 300 100" width="100%"><polyline fill="none" stroke="#fb923c" stroke-width="3" points="${pts}"/></svg>`}}
+async function show(){$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('nav').classList.remove('hidden');load()}
+sb.auth.getSession().then(({data})=>{if(data.session)show()});
+</script></body></html>
