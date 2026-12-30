@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarDays, Compass, MapPin, Plus, Users, Wallet } from 'lucide-react'
 import { useSession, useTrips } from '../hooks/useData'
+import { fondoCabecera } from '../assets/fondo'
 
 function NextTrip() {
   const { trips } = useTrips()
@@ -50,7 +51,7 @@ export default function Inicio() {
         <p className="mt-2 text-muted">Organiza la próxima aventura entre todos.</p>
       </header>
 
-      <section className="relative mt-7 overflow-hidden rounded-[2rem] bg-[#0f5f59] p-6 text-white shadow-xl shadow-[#0f5f59]/10">
+      <section className="relative mt-7 overflow-hidden rounded-[2rem] bg-[#0f5f59] bg-cover bg-center p-6 text-white shadow-xl shadow-[#0f5f59]/10" style={{ backgroundImage: `linear-gradient(rgba(8,47,46,.72), rgba(8,47,46,.55)), url(${fondoCabecera})` }}>
         <div className="absolute -right-16 -top-20 size-52 rounded-full border-[32px] border-white/5" />
         <div className="relative">
           <span className="flex size-11 items-center justify-center rounded-2xl bg-white/10">
